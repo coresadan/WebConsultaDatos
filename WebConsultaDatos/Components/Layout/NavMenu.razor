@@ -1,0 +1,158 @@
+﻿<div class="sidebar-premium">
+    <div class="top-row-brand">
+        <div class="logo-container">
+            <div class="logo-glow"></div>
+            <a class="navbar-brand-v2" href="">
+                <i class="bi bi-gear-wide-connected logo-icon"></i>
+                <span class="brand-text">TRAZA<span class="dot">.</span>WOOD</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="nav-scrollable-v2">
+        <nav class="flex-column nav-custom">
+            <div class="nav-category">SISTEMA</div>
+
+            <div class="nav-item-v2">
+                <NavLink class="nav-link-v2" href="" Match="NavLinkMatch.All">
+                    <div class="link-content">
+                        <i class="bi bi-grid-1x2-fill"></i>
+                        <span>Panel Control</span>
+                    </div>
+                    <div class="active-indicator"></div>
+                </NavLink>
+            </div>
+
+            <div class="nav-item-v2">
+                <NavLink class="nav-link-v2" href="counter">
+                    <div class="link-content">
+                        <i class="bi bi-database-fill-lock"></i>
+                        <span>Base de Datos</span>
+                    </div>
+                    <div class="active-indicator"></div>
+                </NavLink>
+            </div>
+
+            <div class="nav-category mt-4">OPERACIONES</div>
+
+            <div class="nav-item-v2">
+                <NavLink class="nav-link-v2" href="weather">
+                    <div class="link-content">
+                        <i class="bi bi-truck-flatbed"></i>
+                        <span>Logística</span>
+                    </div>
+                    <div class="active-indicator"></div>
+                </NavLink>
+            </div>
+        </nav>
+    </div>
+
+    <div class="sidebar-footer">
+        <div class="user-status">
+            <div class="status-dot"></div>
+            <span>SERVIDOR ONLINE</span>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* RESET Y ESTILOS BASE */
+    .sidebar-premium a {
+        text-decoration: none !important;
+    }
+
+    .sidebar-premium {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: #0a0806 !important;
+        border-right: 1px solid rgba(212, 163, 115, 0.15);
+    }
+
+    .logo-icon {
+        font-size: 1.8rem;
+        color: #d4a373;
+        /* DOBLE ARROBA PARA KEYFRAMES */
+        animation: spin-slow 10s linear infinite;
+    }
+
+    @@keyframes spin-slow {
+        from {
+            transform: rotate(0deg);
+        }
+
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .brand-text {
+        color: #fff !important;
+        font-weight: 800;
+        letter-spacing: 2px;
+    }
+
+    .dot {
+        color: #d4a373;
+        text-shadow: 0 0 10px #d4a373;
+    }
+
+    .nav-link-v2 {
+        position: relative;
+        display: flex;
+        align-items: center;
+        padding: 0.8rem 1.5rem;
+        color: #a0a0a0 !important;
+        transition: all 0.4s ease;
+    }
+
+        .nav-link-v2:hover {
+            color: #fff !important;
+            background: rgba(212, 163, 115, 0.08);
+            padding-left: 1.8rem;
+        }
+
+        .nav-link-v2.active {
+            color: #d4a373 !important;
+            background: linear-gradient(90deg, rgba(212,163,115,0.1) 0%, transparent 100%);
+        }
+
+    .active-indicator {
+        position: absolute;
+        left: 0;
+        top: 20%;
+        height: 60%;
+        width: 3px;
+        background: #d4a373;
+        opacity: 0;
+        box-shadow: 0 0 10px #d4a373;
+    }
+
+    .nav-link-v2.active .active-indicator {
+        opacity: 1;
+    }
+
+    .status-dot {
+        width: 6px;
+        height: 6px;
+        background: #39ff14;
+        border-radius: 50%;
+        box-shadow: 0 0 8px #39ff14;
+        /* DOBLE ARROBA AQUÍ TAMBIÉN */
+        animation: pulse-green 2s infinite;
+    }
+
+    @@keyframes pulse-green {
+        0% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.3;
+        }
+
+        100% {
+            opacity: 1;
+        }
+    }
+</style>

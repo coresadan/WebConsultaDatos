@@ -1,0 +1,84 @@
+﻿@inherits LayoutComponentBase
+
+<div class="page industrial-theme">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        @* Hemos quitado la barra de 'About' para dejar todo el espacio al diseño *@
+        <div class="top-row-industrial px-4">
+            <span class="system-status">
+                <i class="bi bi-cpu-fill"></i> ENGINE ACTIVE // .NET 10
+            </span>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Se ha producido un error crítico.
+    <a href="." class="reload">Recargar</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+<style>
+    /* FONDO TOTAL NEGRO INDUSTRIAL */
+    .industrial-theme {
+        background-color: #050505 !important;
+        color: #e0e0e0;
+        min-height: 100vh;
+        display: flex;
+    }
+
+    main {
+        background-color: #050505 !important;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .content {
+        background-color: transparent !important;
+        padding-top: 1rem;
+    }
+
+    /* Barra superior personalizada */
+    .top-row-industrial {
+        height: 3.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        border-bottom: 1px solid rgba(212, 163, 115, 0.1);
+        background: rgba(0,0,0,0.2);
+    }
+
+    .system-status {
+        font-size: 0.7rem;
+        letter-spacing: 2px;
+        color: #d4a373;
+        font-weight: bold;
+        opacity: 0.8;
+    }
+
+    /* Ajuste para que el scrollbar también sea oscuro y no desentone */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #0a0806;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #3d2b1f;
+        border-radius: 10px;
+    }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d4a373;
+        }
+</style>

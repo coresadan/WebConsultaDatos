@@ -1,0 +1,135 @@
+/* CONTENEDOR PRINCIPAL DEL MENÚ */
+.sidebar {
+    background: #0a0806 !important;
+    border-right: 1px solid rgba(212, 163, 115, 0.15);
+    box-shadow: 5px 0 25px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+}
+
+/* CABECERA CON EL LOGO */
+.top-row {
+    height: 4rem;
+    background: linear-gradient(to bottom, rgba(212, 163, 115, 0.08) 0%, transparent 100%);
+    display: flex;
+    align-items: center;
+    padding: 0 1.5rem;
+    border-bottom: 1px solid rgba(212, 163, 115, 0.1);
+}
+
+.navbar-brand {
+    font-weight: 800;
+    color: #ffffff !important;
+    letter-spacing: 2px;
+    font-size: 1.2rem;
+    text-transform: uppercase;
+}
+
+/* CATEGORÍAS DE MENÚ (Opcional, para organizar) */
+.nav-category {
+    font-size: 0.65rem;
+    color: #555;
+    padding: 1.5rem 1.5rem 0.5rem;
+    letter-spacing: 2px;
+    font-weight: 700;
+}
+
+/* LOS ITEMS DEL MENÚ */
+.nav-item {
+    padding: 0.2rem 0.8rem;
+}
+
+    .nav-item ::deep .nav-link {
+        color: #999;
+        background: transparent;
+        border-radius: 8px;
+        height: 3.2rem;
+        display: flex;
+        align-items: center;
+        padding: 0 1rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* ICONOS */
+    .nav-item ::deep .bi {
+        font-size: 1.25rem;
+        margin-right: 1rem;
+        color: #d4a373; /* Color madera dorada */
+        transition: transform 0.3s ease;
+        filter: drop-shadow(0 0 5px rgba(212, 163, 115, 0.2));
+    }
+
+    /* EFECTO HOVER (DINÁMICO) */
+    .nav-item ::deep .nav-link:hover {
+        color: #fff;
+        background: rgba(212, 163, 115, 0.08);
+        transform: translateX(5px);
+    }
+
+        .nav-item ::deep .nav-link:hover .bi {
+            transform: scale(1.2) rotate(5deg);
+            color: #fff;
+        }
+
+    /* ESTADO ACTIVO (PREMIUM) */
+    .nav-item ::deep .nav-link.active {
+        background: linear-gradient(90deg, rgba(212, 163, 115, 0.15) 0%, transparent 100%);
+        color: #d4a373;
+        font-weight: 600;
+    }
+
+        /* La línea brillante lateral cuando está activo */
+        .nav-item ::deep .nav-link.active::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 20%;
+            height: 60%;
+            width: 3px;
+            background: #d4a373;
+            border-radius: 0 4px 4px 0;
+            box-shadow: 0 0 15px #d4a373;
+        }
+
+/* OCULTAR EL TOGGLER POR DEFECTO Y HACERLO BONITO PARA MÓVIL */
+.navbar-toggler {
+    appearance: none;
+    cursor: pointer;
+    border: none;
+    background: rgba(212, 163, 115, 0.1);
+    border-radius: 4px;
+    margin: 0.5rem;
+}
+
+    .navbar-toggler:focus {
+        outline: none;
+        box-shadow: 0 0 0 2px #d4a373;
+    }
+
+/* AJUSTES DE SCROLL */
+.nav-scrollable {
+    flex: 1;
+    overflow-y: auto;
+}
+
+    /* Scrollbar personalizado fino fino */
+    .nav-scrollable::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .nav-scrollable::-webkit-scrollbar-thumb {
+        background: rgba(212, 163, 115, 0.2);
+        border-radius: 10px;
+    }
+
+@media (min-width: 641px) {
+    .navbar-toggler {
+        display: none;
+    }
+
+    .nav-scrollable {
+        display: block;
+    }
+}
