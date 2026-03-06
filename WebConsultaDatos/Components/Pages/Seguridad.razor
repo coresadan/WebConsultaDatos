@@ -1,0 +1,361 @@
+﻿@page "/seguridad"
+@using WebConsultaDatos.Data
+@inject AppDbContext Db
+
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+<div class="security-container animate__animated animate__fadeIn">
+
+    <!-- CABECERA MEJORADA -->
+    <div class="security-header animate__animated animate__fadeInDown">
+        <h2 class="title-cyan-enhanced">
+            <i class="bi bi-shield-lock-fill"></i> MONITOR DE ACCESOS
+        </h2>
+
+        <div class="system-status system-status-animated">
+            <span class="status-dot"></span>
+            <span class="status-text">NÚCLEO DE SEGURIDAD ACTIVO</span>
+        </div>
+
+        <div class="header-scanline"></div>
+    </div>
+
+    <!-- BUSCADOR -->
+    <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input type="text" placeholder="Buscar operario..."
+               @bind="FiltroNombre" @bind:event="oninput" />
+    </div>
+
+    <!-- FILTROS -->
+    <div class="filter-box">
+        <label>
+            <input type="checkbox" @bind="FiltrarEnLinea" />
+            En línea
+        </label>
+
+        <label>
+            <input type="checkbox" @bind="FiltrarDesconectados" />
+            Desconectados
+        </label>
+    </div>
+
+    <!-- TABLA -->
+    <div class="table-container">
+        <table class="table table-dark table-hover">
+            <thead>
+                <tr>
+                    <th>OPERARIO</th>
+                    <th>INICIO</th>
+                    <th>CIERRE</th>
+                    <th>DURACIÓN</th>
+                    <th>ESTADO</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var sesion in ListaSesiones
+                                .Where(s => string.IsNullOrWhiteSpace(FiltroNombre) ||
+                                s.NombreTrabajador.Contains(FiltroNombre, StringComparison.OrdinalIgnoreCase))
+                                .Where(s => !FiltrarEnLinea || s.FinSesion == null)
+                                .Where(s => !FiltrarDesconectados || s.FinSesion != null))
+                {
+                    <tr>
+                        <td><span class="user-tag">@sesion.NombreTrabajador</span></td>
+                        <td class="time-cell">@sesion.InicioSesion.ToString("dd/MM HH:mm")</td>
+                        <td class="time-cell">@(sesion.FinSesion?.ToString("dd/MM HH:mm") ?? "--:--")</td>
+                        <td>@CalcularDuracion(sesion)</td>
+                        <td>
+                            @if (sesion.FinSesion == null)
+                            {
+                                <span class="badge-online">EN LÍNEA</span>
+                            }
+                            else
+                            {
+                                <span class="badge-off">DESCONECTADO</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private List<SesionTrabajo> ListaSesiones = new();
+    private string FiltroNombre = "";
+
+    private bool FiltrarEnLinea = false;
+    private bool FiltrarDesconectados = false;
+
+    protected override void OnInitialized() => CargarDatosReales();
+
+    private void CargarDatosReales()
+    {
+        try
+        {
+            ListaSesiones = Db.SesionesDeTrabajo
+                              .OrderByDescending(s => s.InicioSesion)
+                              .ToList();
+        }
+        catch (Exception ex) { Console.WriteLine(ex.Message); }
+    }
+
+    private string CalcularDuracion(SesionTrabajo s)
+    {
+        if (s.FinSesion == null) return "---";
+        var dif = s.FinSesion.Value - s.InicioSesion;
+        return $"{(int)dif.TotalMinutes} min";
+    }
+}
+
+<style>
+    /* CONTENEDOR PRINCIPAL */
+    .security-container {
+        padding: 2.5rem;
+        background: #050505;
+        min-height: 100vh;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* CABECERA */
+    .security-header {
+        border-left: 4px solid #00f2ff;
+        padding-left: 1.5rem;
+        margin-bottom: 2.5rem;
+        position: relative;
+    }
+
+    /* TÍTULO MEJORADO */
+    .title-cyan-enhanced {
+        color: #00eaff;
+        font-family: 'Orbitron', sans-serif;
+        font-size: 2rem;
+        letter-spacing: 3px;
+        text-shadow: 0 0 12px rgba(0, 234, 255, 0.7), 0 0 25px rgba(0, 234, 255, 0.4);
+        margin-bottom: 0.3rem;
+        animation: glowPulse 3s infinite ease-in-out;
+    }
+
+    @@keyframes glowPulse {
+        0% {
+            text-shadow: 0 0 10px rgba(0, 234, 255, 0.5);
+        }
+
+        50% {
+            text-shadow: 0 0 25px rgba(0, 234, 255, 0.9);
+        }
+
+        100% {
+            text-shadow: 0 0 10px rgba(0, 234, 255, 0.5);
+        }
+    }
+
+    /* ESTADO DEL SISTEMA */
+    .system-status-animated {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #00ffc8;
+        font-weight: bold;
+        font-size: 0.9rem;
+        text-shadow: 0 0 10px rgba(0, 255, 200, 0.5);
+        animation: fadeIn 1.5s ease-out;
+    }
+
+    .status-text {
+        animation: statusPulse 2.5s infinite ease-in-out;
+    }
+
+    @@keyframes statusPulse {
+        0% {
+            opacity: 0.7;
+        }
+
+        50% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0.7;
+        }
+    }
+
+    /* SCANLINE ANIMADA */
+    .header-scanline {
+        width: 100%;
+        height: 3px;
+        margin-top: 8px;
+        background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.7), transparent );
+        animation: scanMove 2s infinite linear;
+    }
+
+    @@keyframes scanMove {
+        0% {
+            background-position: -200px;
+        }
+
+        100% {
+            background-position: 200px;
+        }
+    }
+
+    /* BUSCADOR */
+    .search-box {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(0, 255, 255, 0.05);
+        border: 1px solid rgba(0, 255, 255, 0.3);
+        padding: 10px 15px;
+        border-radius: 4px;
+        margin-bottom: 20px;
+        width: 300px;
+        box-shadow: 0 0 10px rgba(0,255,255,0.1);
+    }
+
+        .search-box i {
+            color: #00eaff;
+            font-size: 1.2rem;
+        }
+
+        .search-box input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #00eaff;
+            width: 100%;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+            .search-box input::placeholder {
+                color: rgba(0, 234, 255, 0.5);
+            }
+
+    /* FILTROS */
+    .filter-box {
+        display: flex;
+        gap: 25px;
+        margin-bottom: 20px;
+        color: #00eaff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.9rem;
+    }
+
+        .filter-box label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .filter-box input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #00eaff;
+            cursor: pointer;
+        }
+
+    /* TABLA */
+    .table-container {
+        background: #0a0a0a;
+        border: 1px solid rgba(212, 163, 115, 0.2);
+        border-radius: 4px;
+        padding: 5px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .table {
+        margin-bottom: 0;
+        border-collapse: separate;
+        border-spacing: 0 8px;
+    }
+
+        .table thead th {
+            background: rgba(212, 163, 115, 0.05);
+            color: #d4a373;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border: none;
+            padding: 1.2rem;
+        }
+
+        .table tbody tr {
+            background: rgba(255, 255, 255, 0.02);
+            transition: all 0.2s ease;
+        }
+
+            .table tbody tr:hover {
+                background: rgba(0, 242, 255, 0.05) !important;
+                transform: scale(1.002);
+            }
+
+        .table td {
+            padding: 1.2rem;
+            vertical-align: middle;
+            color: #e0e0e0 !important;
+            border: none;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+    /* ⭐ ARREGLO RESPONSIVO PARA NOMBRES LARGOS ⭐ */
+    .user-tag {
+        color: #fff;
+        background: rgba(0, 242, 255, 0.2);
+        padding: 6px 12px;
+        border-radius: 2px;
+        border-left: 2px solid #00f2ff;
+        font-size: 0.85rem;
+        font-weight: bold;
+        /* NUEVO: comportamiento responsivo */
+        white-space: normal;
+        word-break: break-word;
+        max-width: 150px;
+        display: inline-block;
+    }
+
+    .time-cell {
+        color: #00f2ff !important;
+        font-weight: 500;
+    }
+
+    .badge-online {
+        color: #00ff88;
+        background: rgba(0, 255, 136, 0.1);
+        border: 1px solid #00ff88;
+        padding: 4px 10px;
+        font-size: 0.7rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        box-shadow: 0 0 10px rgba(0, 255, 136, 0.2);
+        animation: pulse 2s infinite;
+    }
+
+    .badge-off {
+        color: #ff4444;
+        background: rgba(255, 68, 68, 0.1);
+        border: 1px solid #ff4444;
+        padding: 4px 10px;
+        font-size: 0.7rem;
+        font-weight: bold;
+        opacity: 0.8;
+    }
+
+    @@keyframes pulse {
+        0% {
+            box-shadow: 0 0 5px rgba(0, 255, 136, 0.2);
+        }
+
+        50% {
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+
+        100% {
+            box-shadow: 0 0 5px rgba(0, 255, 136, 0.2);
+        }
+    }
+</style>

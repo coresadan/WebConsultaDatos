@@ -25,6 +25,16 @@
             </div>
 
             <div class="nav-item-v2">
+                <NavLink class="nav-link-v2 nav-security" href="seguridad">
+                    <div class="link-content">
+                        <i class="bi bi-shield-lock-fill"></i>
+                        <span>Accesos</span>
+                    </div>
+                    <div class="active-indicator indicator-security"></div>
+                </NavLink>
+            </div>
+
+            <div class="nav-item-v2">
                 <NavLink class="nav-link-v2" href="counter">
                     <div class="link-content">
                         <i class="bi bi-database-fill-lock"></i>
@@ -57,7 +67,7 @@
 </div>
 
 <style>
-    /* RESET Y ESTILOS BASE */
+    /* RESET Y ESTILOS BASE ORIGINALES */
     .sidebar-premium a {
         text-decoration: none !important;
     }
@@ -68,25 +78,47 @@
         flex-direction: column;
         background: #0a0806 !important;
         border-right: 1px solid rgba(212, 163, 115, 0.15);
-        /* Transición suave para evitar parpadeos al mover el ratón o redimensionar */
         transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         z-index: 1050;
     }
 
-    /* --- COMPORTAMIENTO MÓVIL (Side-Drawer) --- */
+    /* --- MEJORA DE ICONOS: PERSISTENCIA DE COLOR --- */
+    .nav-link-v2 i {
+        margin-right: 12px;
+        font-size: 1.1rem;
+        color: #d4a373 !important; /* Mantiene el dorado original */
+        opacity: 0.8;
+        transition: all 0.3s ease;
+    }
+
+    /* Color específico para el icono de Accesos (Cian) */
+    .nav-link-v2.nav-security i {
+        color: #00f2ff !important;
+    }
+
+    /* Efecto cuando la pestaña está activa o tiene el mouse encima */
+    .nav-link-v2:hover i,
+    .nav-link-v2.active i {
+        opacity: 1 !important;
+        transform: scale(1.1);
+        text-shadow: 0 0 10px currentColor; /* Brillo del color del icono */
+    }
+
+    /* --- COMPORTAMIENTO MÓVIL --- */
     @@media (max-width: 640.98px) {
         .sidebar-premium {
             position: fixed;
             width: 280px;
             box-shadow: 10px 0 25px rgba(0,0,0,0.5);
         }
-            /* En móvil el menú se "desliza" hacia afuera en lugar de ocultarse con display:none */
+
             .sidebar-premium.collapse {
                 transform: translateX(-100%);
                 display: flex !important;
             }
     }
 
+    /* LOGO Y MARCA */
     .logo-icon {
         font-size: 1.8rem;
         color: #d4a373;
@@ -114,6 +146,7 @@
         text-shadow: 0 0 10px #d4a373;
     }
 
+    /* NAVEGACIÓN */
     .nav-category {
         font-size: 0.65rem;
         color: #444;
@@ -131,21 +164,21 @@
         transition: background 0.3s ease, color 0.3s ease;
     }
 
-        .nav-link-v2 i {
-            margin-right: 12px;
-            font-size: 1.1rem;
-        }
-
         .nav-link-v2:hover {
             color: #fff !important;
             background: rgba(212, 163, 115, 0.05);
-            /* Quitamos el padding-left extra para evitar el movimiento que te molestaba en PC */
         }
 
         .nav-link-v2.active {
             color: #d4a373 !important;
             background: linear-gradient(90deg, rgba(212,163,115,0.1) 0%, transparent 100%);
         }
+
+            /* Indicador lateral específico para Seguridad */
+            .nav-link-v2.active.nav-security {
+                color: #00f2ff !important;
+                background: linear-gradient(90deg, rgba(0, 242, 255, 0.1) 0%, transparent 100%);
+            }
 
     .active-indicator {
         position: absolute;
@@ -158,10 +191,16 @@
         box-shadow: 0 0 10px #d4a373;
     }
 
+    .indicator-security {
+        background: #00f2ff !important;
+        box-shadow: 0 0 10px #00f2ff !important;
+    }
+
     .nav-link-v2.active .active-indicator {
         opacity: 1;
     }
 
+    /* FOOTER */
     .sidebar-footer {
         padding: 1.5rem;
         border-top: 1px solid rgba(255,255,255,0.05);
