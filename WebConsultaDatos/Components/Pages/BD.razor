@@ -204,7 +204,7 @@
         --bg-dark: #050505;
         --neon-green: #39ff14;
         --tech-font: 'JetBrains Mono', monospace;
-        --text-header: #c0c0c0; /* Gris platino para encabezados */
+        --text-header: #c0c0c0;
     }
 
     .luxury-wrapper {
@@ -278,7 +278,7 @@
         text-shadow: 0 0 10px rgba(57, 255, 20, 0.5);
     }
 
-    /* --- MEJORA DE TABLA Y ENCABEZADOS --- */
+    /* --- TABLA --- */
     .main-table-luxury {
         border-collapse: separate;
         border-spacing: 0 8px;
@@ -287,13 +287,12 @@
 
         .main-table-luxury thead th {
             border: none;
-            color: var(--text-header); /* Color mejorado */
+            color: var(--text-header);
             font-size: 0.8rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 2px;
             padding: 15px;
-            text-shadow: 0 0 5px rgba(255,255,255,0.1);
         }
 
     .row-tech {
@@ -301,9 +300,9 @@
         transition: all 0.4s ease;
     }
 
-        .row-tech:hover {
-            background: rgba(212, 163, 115, 0.08) !important;
-            transform: scale(1.005);
+        .row-tech td {
+            padding: 15px;
+            white-space: nowrap; /* Evita roturas feas en móvil */
         }
 
     .id-badge {
@@ -315,21 +314,23 @@
         border: 1px solid var(--gold-dim);
     }
 
-    /* --- MEJORA DE COLORES DE TEXTO --- */
-    .color-text {
-        color: #d0d0d0;
+    .badge-color-glow {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 10px;
     }
 
     .date-text {
-        color: #ffffff; /* Blanco puro para la fecha */
+        color: #ffffff;
         font-weight: 700;
         font-size: 0.95rem;
     }
 
     .time-text {
-        color: var(--gold-primary); /* Color oro para que resalte la hora */
+        color: var(--gold-primary);
         font-size: 0.8rem;
-        font-weight: 600;
         font-family: var(--tech-font);
     }
 
@@ -358,13 +359,70 @@
         margin-top: 15px;
     }
 
+    /* --- ADAPTACIÓN PARA PANTALLAS PEQUEÑAS (MÓVIL) --- */
+    @@media (max-width: 768px) {
+        .luxury-wrapper {
+            padding: 0.8rem; /* Menos margen exterior */
+        }
+
+        .table-container-live {
+            padding: 1rem;
+            border-radius: 8px;
+        }
+
+        .header-title-main {
+            font-size: 0.85rem; /* Texto de cabecera más compacto */
+            letter-spacing: 1px;
+        }
+
+        .live-signal-container {
+            padding: 5px 10px;
+        }
+
+        .signal-main {
+            font-size: 0.6rem;
+        }
+        /* Habilitar scroll horizontal suave para la tabla */
+        .table-responsive {
+            border: none;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .main-table-luxury {
+            min-width: 700px; /* Forzamos ancho mínimo para que el scroll sea necesario y no se aplaste */
+        }
+
+            .main-table-luxury thead th {
+                padding: 10px;
+                font-size: 0.7rem;
+            }
+
+        .row-tech td {
+            padding: 10px !important;
+        }
+    }
+
+    /* --- ANIMACIONES --- */
     @@keyframes barGrow {
         from {
             opacity: 0.4;
+            transform: scaleY(0.8);
         }
 
         to {
             opacity: 1;
+            transform: scaleY(1);
         }
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+        height: 4px;
+        width: 4px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+        background: var(--gold-dim);
+        border-radius: 10px;
     }
 </style>

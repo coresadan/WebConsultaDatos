@@ -9,6 +9,7 @@
         </div>
     </div>
 
+    @* Esta es la sección que se colapsa *@
     <div class="nav-scrollable-v2">
         <nav class="flex-column nav-custom">
             <div class="nav-category">SISTEMA</div>
@@ -67,12 +68,28 @@
         flex-direction: column;
         background: #0a0806 !important;
         border-right: 1px solid rgba(212, 163, 115, 0.15);
+        /* Transición suave para evitar parpadeos al mover el ratón o redimensionar */
+        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 1050;
+    }
+
+    /* --- COMPORTAMIENTO MÓVIL (Side-Drawer) --- */
+    @@media (max-width: 640.98px) {
+        .sidebar-premium {
+            position: fixed;
+            width: 280px;
+            box-shadow: 10px 0 25px rgba(0,0,0,0.5);
+        }
+            /* En móvil el menú se "desliza" hacia afuera en lugar de ocultarse con display:none */
+            .sidebar-premium.collapse {
+                transform: translateX(-100%);
+                display: flex !important;
+            }
     }
 
     .logo-icon {
         font-size: 1.8rem;
         color: #d4a373;
-        /* DOBLE ARROBA PARA KEYFRAMES */
         animation: spin-slow 10s linear infinite;
     }
 
@@ -97,19 +114,32 @@
         text-shadow: 0 0 10px #d4a373;
     }
 
+    .nav-category {
+        font-size: 0.65rem;
+        color: #444;
+        letter-spacing: 2px;
+        padding: 1.5rem 1.5rem 0.5rem;
+        font-weight: 800;
+    }
+
     .nav-link-v2 {
         position: relative;
         display: flex;
         align-items: center;
         padding: 0.8rem 1.5rem;
         color: #a0a0a0 !important;
-        transition: all 0.4s ease;
+        transition: background 0.3s ease, color 0.3s ease;
     }
+
+        .nav-link-v2 i {
+            margin-right: 12px;
+            font-size: 1.1rem;
+        }
 
         .nav-link-v2:hover {
             color: #fff !important;
-            background: rgba(212, 163, 115, 0.08);
-            padding-left: 1.8rem;
+            background: rgba(212, 163, 115, 0.05);
+            /* Quitamos el padding-left extra para evitar el movimiento que te molestaba en PC */
         }
 
         .nav-link-v2.active {
@@ -132,27 +162,39 @@
         opacity: 1;
     }
 
+    .sidebar-footer {
+        padding: 1.5rem;
+        border-top: 1px solid rgba(255,255,255,0.05);
+        margin-top: auto;
+    }
+
+    .user-status {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.7rem;
+        color: #666;
+        letter-spacing: 1px;
+    }
+
     .status-dot {
-        width: 6px;
-        height: 6px;
+        width: 8px;
+        height: 8px;
         background: #39ff14;
         border-radius: 50%;
         box-shadow: 0 0 8px #39ff14;
-        /* DOBLE ARROBA AQUÍ TAMBIÉN */
         animation: pulse-green 2s infinite;
     }
 
     @@keyframes pulse-green {
-        0% {
+        0%, 100% {
             opacity: 1;
+            transform: scale(1);
         }
 
         50% {
-            opacity: 0.3;
-        }
-
-        100% {
-            opacity: 1;
+            opacity: 0.4;
+            transform: scale(0.9);
         }
     }
 </style>

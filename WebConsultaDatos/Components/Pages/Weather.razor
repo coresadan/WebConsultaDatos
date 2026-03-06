@@ -13,7 +13,7 @@
 
     @* HEADER *@
     <div class="dashboard-header mb-4">
-        <div class="d-flex justify-content-between align-items-center">
+        <div class="header-flex-container">
             <div class="title-block">
                 <h2 class="main-title"><i class="bi bi-shield-shaded me-2"></i>MANDO DE <span class="text-gold">LOGÍSTICA</span></h2>
                 <div class="system-status">
@@ -35,48 +35,65 @@
         </div>
     </div>
 
-    @* PANEL DE FILTROS *@
-    <div class="tactical-filters mb-4">
+    @* PANEL DE FILTROS OPTIMIZADO *@
+    <div class="tactical-filters mb-4 container-fluid">
         <div class="row g-3 align-items-end">
-            <div class="col-md-3">
+            <div class="col-12 col-md-3">
                 <div class="input-group-custom">
                     <label><i class="bi bi-person-badge me-1"></i> OPERARIO</label>
                     <input type="text" class="tech-input" @bind="filtroUsuario" @bind:event="oninput" placeholder="BUSCAR NOMBRE..." />
                 </div>
             </div>
-            <div class="col-md-2">
+
+            <div class="col-12 col-md-2">
+                <div class="input-group-custom">
+                    <label><i class="bi bi-palette me-1"></i> COLOR</label>
+                    <input type="text" class="tech-input" @bind="filtroColor" @bind:event="oninput" placeholder="BUSCAR COLOR..." />
+                </div>
+            </div>
+
+            <div class="col-6 col-md-2">
                 <div class="input-group-custom">
                     <label><i class="bi bi-calendar3 me-1"></i> SEMANA</label>
                     <select class="tech-input" @bind="filtroSemana">
                         <option value="">TODAS</option>
                         @foreach (var sem in SemanasDisponibles)
                         {
-                            <option value="@sem">@sem</option>
+                            <option value="@sem"> @sem</option>
                         }
                     </select>
                 </div>
             </div>
-            <div class="col-md-2">
+
+            <div class="col-6 col-md-2">
                 <div class="input-group-custom">
                     <label><i class="bi bi-activity me-1"></i> ESTADO</label>
                     <select class="tech-input" @bind="filtroEstado">
                         <option value="">TODOS</option>
+                        <option value="URGENTE" class="opt-urgent">⚡ URGENTE</option>
+                        <option value="PENDIENTE" class="opt-pending">⏳ PENDIENTE</option>
                         <option value="TERMINADO">TERMINADO</option>
                         <option value="FALTA">FALTA/RECHAZO</option>
                     </select>
                 </div>
             </div>
-            <div class="col-md-2 ms-auto">
-                <button class="btn-tech-action w-100" @onclick="CargarDatos">
-                    <i class="bi bi-arrow-repeat me-2"></i> ACTUALIZAR
-                </button>
+
+            <div class="col-12 col-md-3">
+                <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn-tech-secondary w-100 flex-grow-1" @onclick="LimpiarFiltros">
+                        <i class="bi bi-eraser-fill me-2"></i> LIMPIAR
+                    </button>
+                    <button class="btn-tech-action w-100 flex-grow-1" @onclick="CargarDatos">
+                        <i class="bi bi-arrow-repeat me-2"></i> ACTUALIZAR
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
     @* TABLA DE DATOS *@
     <div class="terminal-container shadow-lg">
-        <div class="table-responsive custom-scroll">
+        <div class="table-responsive-wrapper custom-scroll">
             <table class="table table-dark table-hover mb-0">
                 <thead>
                     <tr class="terminal-header">
@@ -91,7 +108,7 @@
                 <tbody>
                     @foreach (var item in ListaFiltrada)
                     {
-                        <tr class="terminal-row">
+                        <tr class="terminal-row @(item.Estado.ToUpper().Contains("URGENTE") ? "urgent-row-glow" : "")">
                             <td class="cell-week">@item.Semana</td>
                             <td class="cell-operator">
                                 <span class="op-tag">@item.NombreOperario.ToUpper()</span>
@@ -108,6 +125,10 @@
                             </td>
                             <td class="text-center">
                                 <span class="terminal-badge @GetBadgeClass(item.Estado)">
+                                    @if (item.Estado.ToUpper().Contains("URGENTE"))
+                                    {
+                                        <i class="bi bi-lightning-fill me-1"></i>
+                                    }
                                     @item.Estado.ToUpper()
                                 </span>
                             </td>
@@ -125,11 +146,16 @@
     private string filtroUsuario = "";
     private string filtroEstado = "";
     private string filtroSemana = "";
+    private string filtroColor = "";
 
     private List<TrazabilidadDTO> ListaFiltrada => ListaCompleta
         .Where(x => (string.IsNullOrEmpty(filtroUsuario) || x.NombreOperario.Contains(filtroUsuario, StringComparison.OrdinalIgnoreCase)) &&
                     (string.IsNullOrEmpty(filtroEstado) || x.Estado.Contains(filtroEstado, StringComparison.OrdinalIgnoreCase)) &&
-                    (string.IsNullOrEmpty(filtroSemana) || x.Semana == filtroSemana))
+                    (string.IsNullOrEmpty(filtroSemana) || x.Semana == filtroSemana) &&
+                    (string.IsNullOrEmpty(filtroColor) || x.NombreColor.Contains(filtroColor, StringComparison.OrdinalIgnoreCase)))
+        // ESTO ES LO QUE ORDENA LA TABLA:
+        .OrderByDescending(x => x.Semana) // Primero la semana más alta (ej: Semana 3)
+        .ThenByDescending(x => x.Fecha)   // Luego el registro más reciente (el de hace un minuto arriba)
         .ToList();
 
     protected override void OnInitialized() => CargarDatos();
@@ -138,18 +164,20 @@
     {
         try
         {
-            var consulta = (from h in Db.HistoricoDelTrabajo
-                            join p in Db.RegistroDePiezas on h.Pieza equals p.Id
-                            join u in Db.Usuarios on h.Trabajador equals u.Id
+            var consulta = (from p in Db.RegistroDePiezas
+                            join h in Db.HistoricoDelTrabajo on p.Id equals h.Pieza into historialGrupo
+                            from h in historialGrupo.DefaultIfEmpty()
+                            join u in Db.Usuarios on (h != null ? h.Trabajador : 0) equals u.Id into usuarioGrupo
+                            from u in usuarioGrupo.DefaultIfEmpty()
                             select new TrazabilidadDTO
                             {
-                                IdHistorial = h.Id,
-                                NombrePieza = p.Nombre ?? "",
-                                NombreColor = p.Color ?? "",
-                                NombreOperario = u.Nombre ?? "",
+                                IdHistorial = h != null ? h.Id : 0,
+                                NombrePieza = p.Nombre ?? "SIN NOMBRE",
+                                NombreColor = p.Color ?? "N/A",
+                                NombreOperario = u != null ? u.Nombre : "POR ASIGNAR",
                                 Semana = p.Semana ?? "0",
-                                Fecha = h.Fecha,
-                                Estado = h.Estado ?? ""
+                                Fecha = h != null ? h.Fecha : DateTime.Now,
+                                Estado = (h != null && !string.IsNullOrEmpty(h.Estado)) ? h.Estado : (p.Estado ?? "PENDIENTE")
                             }).ToList();
 
             ListaCompleta = consulta;
@@ -158,12 +186,25 @@
         catch (Exception ex) { Console.WriteLine($"Error: {ex.Message}"); }
     }
 
+    private void LimpiarFiltros()
+    {
+        filtroUsuario = "";
+        filtroEstado = "";
+        filtroSemana = "";
+        filtroColor = "";
+        StateHasChanged();
+    }
+
     private string GetBadgeClass(string estado)
     {
         if (string.IsNullOrEmpty(estado)) return "st-default";
         var e = estado.ToUpper();
+
+        if (e.Contains("URGENTE")) return "st-urgent";
+        if (e.Contains("PENDIENTE")) return "st-pending";
         if (e.Contains("TERMINADO")) return "st-success";
         if (e.Contains("FALTA") || e.Contains("RECHAZO")) return "st-danger";
+
         return "st-warning";
     }
 
@@ -194,17 +235,125 @@
         --gold-dim: rgba(212, 163, 115, 0.6);
         --neon-success: #00ff88;
         --neon-fail: #ff3131;
+        --neon-pending: #888888;
         --terminal-font: 'JetBrains Mono', monospace;
     }
 
+    /* ESTADOS NUEVOS */
+    .st-urgent {
+        color: var(--neon-fail);
+        border: 1px solid var(--neon-fail);
+        background: rgba(255, 49, 49, 0.15);
+        box-shadow: 0 0 10px rgba(255, 49, 49, 0.2);
+        animation: urgent-pulse 2s infinite;
+    }
+
+    .st-pending {
+        color: #aaa;
+        border: 1px solid #555;
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .urgent-row-glow {
+        background: linear-gradient(90deg, rgba(255, 49, 49, 0.05) 0%, transparent 100%) !important;
+    }
+
+    .opt-urgent {
+        color: #ff3131;
+        font-weight: bold;
+        background: #000;
+    }
+
+    .opt-pending {
+        color: #aaa;
+        background: #000;
+    }
+
+    @@keyframes urgent-pulse {
+        0%, 100% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.6;
+        }
+    }
+
+    /* RESTO DE TU DISEÑO ORIGINAL RESPETADO */
     .command-center-wrapper {
         background: radial-gradient(circle at 50% 10%, #151515 0%, #050505 100%);
         min-height: 100vh;
         padding: 2rem;
         color: #e0e0e0;
+        width: 100%;
     }
 
-    /* --- EFECTO RESPIRAR EN ENCABEZADOS --- */
+    .header-flex-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .table-responsive-wrapper {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        background: #0a0a0a;
+    }
+
+    .terminal-row td {
+        padding: 15px 18px;
+        vertical-align: middle;
+        border: none;
+        font-family: var(--terminal-font);
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+
+    .btn-tech-secondary {
+        background: transparent;
+        color: var(--gold-dim);
+        border: 1px solid var(--gold-dim);
+        padding: 9px;
+        font-weight: 700;
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.7rem;
+        letter-spacing: 1px;
+        border-radius: 2px;
+        transition: 0.3s;
+    }
+
+        .btn-tech-secondary:hover {
+            background: rgba(212, 163, 115, 0.1);
+            color: var(--gold-tech);
+            border-color: var(--gold-tech);
+        }
+
+    .btn-tech-action {
+        position: relative;
+        overflow: hidden;
+        background: var(--gold-tech);
+        color: #000;
+        border: 1px solid transparent;
+        padding: 9px;
+        font-weight: 900;
+        font-size: 0.8rem;
+        letter-spacing: 1px;
+        border-radius: 2px;
+        transition: 0.3s;
+        animation: constant-glow 3s ease-in-out infinite;
+        z-index: 1;
+        font-family: 'Orbitron', sans-serif;
+    }
+
+        .btn-tech-action:hover {
+            background: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+        }
+
     .breath-text {
         color: var(--gold-tech) !important;
         font-family: 'Orbitron', sans-serif;
@@ -227,7 +376,45 @@
         }
     }
 
-    /* --- DESTACADO DE PIEZA --- */
+    .btn-tech-action i {
+        display: inline-block;
+        animation: sync-rotate 6s cubic-bezier(0.68, -0.55, 0.27, 1.55) infinite;
+    }
+
+    @@keyframes constant-glow {
+        0%, 100% {
+            box-shadow: 0 0 5px rgba(212, 163, 115, 0.3);
+            transform: scale(1);
+        }
+
+        50% {
+            box-shadow: 0 0 15px rgba(212, 163, 115, 0.6);
+            transform: scale(1.03);
+        }
+    }
+
+    @@keyframes sync-rotate {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        15% {
+            transform: rotate(180deg);
+        }
+
+        50% {
+            transform: rotate(180deg);
+        }
+
+        65% {
+            transform: rotate(360deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
     .part-highlight {
         color: #fff;
         font-weight: 700;
@@ -245,7 +432,6 @@
         transform: translateX(5px);
     }
 
-    /* --- ESTILOS GENERALES --- */
     .main-title {
         font-family: 'Orbitron', sans-serif;
         font-weight: 700;
@@ -360,23 +546,6 @@
         border-radius: 2px;
     }
 
-    .btn-tech-action {
-        background: var(--gold-tech);
-        color: #000;
-        border: none;
-        padding: 9px;
-        font-weight: 900;
-        font-size: 0.8rem;
-        letter-spacing: 1px;
-        border-radius: 2px;
-        transition: 0.3s;
-    }
-
-        .btn-tech-action:hover {
-            background: #fff;
-            transform: translateY(-2px);
-        }
-
     .terminal-container {
         background: #0a0a0a;
         border: 1px solid #1a1a1a;
@@ -387,14 +556,6 @@
     .terminal-header th {
         padding: 18px;
         border: none;
-    }
-
-    .terminal-row td {
-        padding: 15px 18px;
-        vertical-align: middle;
-        border: none;
-        font-family: var(--terminal-font);
-        font-size: 0.85rem;
     }
 
     .cell-week {
@@ -448,10 +609,49 @@
 
     .custom-scroll::-webkit-scrollbar {
         width: 6px;
+        height: 6px;
     }
 
     .custom-scroll::-webkit-scrollbar-thumb {
-        background: #222;
+        background: #333;
         border-radius: 10px;
+    }
+
+    @@media (max-width: 992px) {
+        .header-flex-container {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .stats-module {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .command-center-wrapper {
+            padding: 0.5rem;
+        }
+
+        .main-title {
+            font-size: 1rem;
+            text-align: center;
+            width: 100%;
+        }
+
+        .terminal-row td {
+            padding: 10px 8px !important;
+            font-size: 0.7rem !important;
+        }
+
+        .tactical-filters {
+            padding: 0.8rem;
+        }
+
+            .tactical-filters .col-12 {
+                margin-bottom: 5px;
+            }
     }
 </style>

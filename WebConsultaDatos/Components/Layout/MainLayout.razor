@@ -1,84 +1,116 @@
 ﻿@inherits LayoutComponentBase
 
 <div class="page industrial-theme">
-    <div class="sidebar">
+    @* El Sidebar ahora es independiente del flujo del Main *@
+    <aside class="sidebar-container">
         <NavMenu />
-    </div>
+    </aside>
 
-    <main>
-        @* Hemos quitado la barra de 'About' para dejar todo el espacio al diseño *@
-        <div class="top-row-industrial px-4">
+    <main role="main">
+        <div class="top-row-industrial px-3 px-md-4">
             <span class="system-status">
-                <i class="bi bi-cpu-fill"></i> ENGINE ACTIVE // .NET 10
+                <i class="bi bi-cpu-fill me-1"></i> ENGINE ACTIVE // .NET 10
             </span>
         </div>
 
-        <article class="content px-4">
+        <article class="content-wrapper">
             @Body
         </article>
     </main>
 </div>
 
-<div id="blazor-error-ui" data-nosnippet>
-    Se ha producido un error crítico.
-    <a href="." class="reload">Recargar</a>
-    <span class="dismiss">🗙</span>
-</div>
-
 <style>
-    /* FONDO TOTAL NEGRO INDUSTRIAL */
-    .industrial-theme {
-        background-color: #050505 !important;
-        color: #e0e0e0;
-        min-height: 100vh;
-        display: flex;
+    :root {
+        --sidebar-width-expanded: 260px;
+        --sidebar-width-collapsed: 8px; /* Línea de activación casi invisible */
+        --gold-tech: #d4a373;
+        --transition-speed: 0.4s;
     }
 
+    .industrial-theme {
+        display: flex;
+        background-color: #050505;
+        min-height: 100vh;
+        width: 100%;
+        position: relative;
+    }
+
+    /* SIDEBAR COMO CAPA FLOTANTE */
+    .sidebar-container {
+        position: fixed; /* Clave: No empuja al contenido */
+        left: 0;
+        top: 0;
+        width: var(--sidebar-width-collapsed);
+        height: 100vh;
+        background: rgba(10, 10, 10, 0.95);
+        backdrop-filter: blur(10px); /* Efecto cristal esmerilado */
+        border-right: 2px solid var(--gold-tech);
+        transition: width var(--transition-speed) cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 2000; /* Siempre por encima de todo */
+        overflow: hidden;
+    }
+
+        .sidebar-container:hover {
+            width: var(--sidebar-width-expanded);
+            box-shadow: 15px 0 50px rgba(0,0,0,0.9);
+        }
+
+    /* CONTENIDO PRINCIPAL OCUPANDO TODO EL ESPACIO */
     main {
-        background-color: #050505 !important;
         flex: 1;
+        width: 100%;
+        min-width: 0;
+        margin-left: 0; /* Ya no necesita margen porque el sidebar flota */
         display: flex;
         flex-direction: column;
+        background-color: #050505;
     }
 
-    .content {
-        background-color: transparent !important;
-        padding-top: 1rem;
-    }
-
-    /* Barra superior personalizada */
     .top-row-industrial {
         height: 3.5rem;
         display: flex;
         align-items: center;
         justify-content: flex-end;
-        border-bottom: 1px solid rgba(212, 163, 115, 0.1);
-        background: rgba(0,0,0,0.2);
+        background: rgba(0,0,0,0.5);
+        border-bottom: 1px solid rgba(212, 163, 115, 0.05);
     }
 
     .system-status {
-        font-size: 0.7rem;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.65rem;
+        color: var(--gold-tech);
         letter-spacing: 2px;
-        color: #d4a373;
-        font-weight: bold;
-        opacity: 0.8;
+        opacity: 0.6;
     }
 
-    /* Ajuste para que el scrollbar también sea oscuro y no desentone */
-    ::-webkit-scrollbar {
-        width: 8px;
+    .content-wrapper {
+        flex: 1;
+        overflow-y: auto;
+        padding-left: var(--sidebar-width-collapsed); /* Un pequeño margen para no tocar la línea dorada */
     }
 
-    ::-webkit-scrollbar-track {
-        background: #0a0806;
+    /* CONTROL DE VISIBILIDAD DEL MENÚ INTERNO */
+    .sidebar-container ::deep .nav-scrollable-v2,
+    .sidebar-container ::deep .sidebar-premium {
+        width: var(--sidebar-width-expanded);
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        pointer-events: none; /* Evita clics accidentales mientras está cerrado */
     }
 
-    ::-webkit-scrollbar-thumb {
-        background: #3d2b1f;
+    .sidebar-container:hover ::deep .nav-scrollable-v2,
+    .sidebar-container:hover ::deep .sidebar-premium {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    /* Scrollbar personalizada para el contenido principal */
+    .content-wrapper::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .content-wrapper::-webkit-scrollbar-thumb {
+        background: #1a1a1a;
         border-radius: 10px;
     }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #d4a373;
-        }
 </style>
