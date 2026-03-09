@@ -1,0 +1,194 @@
+﻿@page "/produccion"
+@using Microsoft.EntityFrameworkCore
+@using WebConsultaDatos.Data
+@using ApexCharts
+@inject AppDbContext Db
+@rendermode InteractiveServer
+
+<div class="command-center-wrapper animate__animated animate__fadeIn">
+
+    @* --- CABECERA Y FILTROS --- *@
+    <div class="header-flex-container mb-4">
+        <div>
+            <h1 class="main-title text-gold">SISTEMA <span style="color: #fff;">ESTRATEGIA</span></h1>
+            <div class="system-status">
+                <div class="status-dot"></div>
+                <span class="status-text">CONTROL DINÁMICO DE RENDIMIENTO</span>
+            </div>
+        </div>
+
+        <div class="terminal-container p-2 d-flex align-items-center gap-3" style="background: rgba(0,0,0,0.6); border: 1px solid #d4a373;">
+            <div class="d-flex align-items-center gap-2">
+                <span class="stats-label" style="font-size: 0.6rem;">INICIO:</span>
+                <input type="date" @bind="FechaInicio" class="form-control form-control-sm bg-dark text-white border-secondary" />
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="stats-label" style="font-size: 0.6rem;">FIN:</span>
+                <input type="date" @bind="FechaFin" class="form-control form-control-sm bg-dark text-white border-secondary" />
+            </div>
+            <button type="button" class="btn btn-sm" @onclick="ActualizarTodo" style="background: #d4a373; color: black; font-weight: bold; border: none; padding: 5px 15px;">
+                <i class="bi bi-arrow-clockwise"></i> ACTUALIZAR PANEL
+            </button>
+        </div>
+    </div>
+
+    @* --- KPIs SUPERIORES --- *@
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="terminal-container p-3 text-center border-gold">
+                <div class="stats-label" style="font-size: 0.7rem;">TOTAL PIEZAS (RANGO)</div>
+                <div class="text-gold" style="font-size: 1.8rem; font-family: 'Orbitron';">@TotalPiezasRango</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="terminal-container p-3 text-center" style="border-bottom: 3px solid #2ecc71;">
+                <div class="stats-label" style="font-size: 0.7rem; color: #2ecc71;">TERMINADAS OK</div>
+                <div class="text-success" style="font-size: 1.8rem; font-family: 'Orbitron';">@TotalOk</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="terminal-container p-3 text-center" style="border-bottom: 3px solid #ff4d4d;">
+                <div class="stats-label" style="font-size: 0.7rem; color: #ff4d4d;">TOTAL CON FALTA</div>
+                <div class="text-danger" style="font-size: 1.8rem; font-family: 'Orbitron';">@TotalConFalta</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="terminal-container p-3 text-center">
+                <div class="stats-label" style="font-size: 0.7rem;">DÍA RÉCORD</div>
+                <div class="text-white" style="font-size: 1.5rem; font-family: 'Orbitron';">@DiaRecord</div>
+            </div>
+        </div>
+    </div>
+
+    @* --- GRÁFICA 1: FLUJO DIARIO --- *@
+    <div class="terminal-container mb-4" style="padding: 25px;">
+        <div class="stats-label mb-4" style="font-size: 0.8rem;"><i class="bi bi-cpu-fill text-gold me-2"></i> EVOLUCIÓN DIARIA</div>
+        <ApexChart TItem="ProduccionDiaDTO" @ref="chart1" Options="optionsBarras" Height="250">
+            <ApexPointSeries TItem="ProduccionDiaDTO" Items="ProdDias" Name="Total" SeriesType="SeriesType.Bar" XValue="@(x => x.Dia)" YValue="@(x => x.Total)" Color="#d4a373" />
+        </ApexChart>
+    </div>
+
+    <div class="row mb-4">
+        @* --- GRÁFICA 2: LA GRÁFICA DE LAS DOS LÍNEAS (OK vs FALTA) --- *@
+        <div class="col-md-7">
+            <div class="terminal-container p-3" style="height: 400px;">
+                <div class="stats-label mb-3"><i class="bi bi-graph-up text-success me-2"></i>TENDENCIA DE CALIDAD SEMANAL</div>
+                <ApexChart TItem="SemanaCalidadDTO" @ref="chart2" Options="optionsLineas" Height="320">
+                    <ApexPointSeries TItem="SemanaCalidadDTO" Items="SemanaData" Name="Terminadas OK" SeriesType="SeriesType.Line" XValue="@(x => x.NombreDia)" YValue="@(x => x.CantidadOk)" Color="#2ecc71" />
+                    <ApexPointSeries TItem="SemanaCalidadDTO" Items="SemanaData" Name="Con Falta" SeriesType="SeriesType.Line" XValue="@(x => x.NombreDia)" YValue="@(x => x.CantidadError)" Color="#ff4d4d" />
+                </ApexChart>
+            </div>
+        </div>
+
+        @* --- GRÁFICA 3: INTENSIDAD HORARIA --- *@
+        <div class="col-md-5">
+            <div class="terminal-container p-3" style="height: 400px;">
+                <div class="stats-label mb-3"><i class="bi bi-clock-history text-warning me-2"></i>CARGA POR HORA</div>
+                <ApexChart TItem="HoraDTO" @ref="chart3" Options="optionsHoras" Height="320">
+                    <ApexPointSeries TItem="HoraDTO" Items="HorasData" Name="Piezas" SeriesType="SeriesType.Area" XValue="@(x => x.HoraStr)" YValue="@(x => x.Total)" Color="#00f2ff" />
+                </ApexChart>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ApexChart<ProduccionDiaDTO> chart1;
+    private ApexChart<SemanaCalidadDTO> chart2;
+    private ApexChart<HoraDTO> chart3;
+
+    public class ProduccionDiaDTO { public string Dia { get; set; } = ""; public int Total { get; set; } }
+    public class HoraDTO { public int Hora { get; set; } public string HoraStr => $"{Hora}:00h"; public int Total { get; set; } }
+    public class SemanaCalidadDTO { public string NombreDia { get; set; } = ""; public int CantidadOk { get; set; } public int CantidadError { get; set; } public int Orden { get; set; } }
+
+    private List<ProduccionDiaDTO> ProdDias = new();
+    private List<HoraDTO> HorasData = new();
+    private List<SemanaCalidadDTO> SemanaData = new();
+
+    private DateTime FechaInicio = DateTime.Today.AddDays(-30);
+    private DateTime FechaFin = DateTime.Today;
+
+    private int TotalPiezasRango = 0;
+    private int TotalOk = 0;
+    private int TotalConFalta = 0;
+    private string DiaRecord = "--";
+
+    private ApexChartOptions<ProduccionDiaDTO> optionsBarras = new();
+    private ApexChartOptions<SemanaCalidadDTO> optionsLineas = new();
+    private ApexChartOptions<HoraDTO> optionsHoras = new();
+
+    protected override void OnInitialized()
+    {
+        var toolbar = new Toolbar { Show = true, Tools = new Tools { Download = true, Zoom = true, Pan = true, Reset = true } };
+
+        optionsBarras = new ApexChartOptions<ProduccionDiaDTO> { Theme = new Theme { Mode = Mode.Dark }, Chart = new Chart { Background = "transparent", Toolbar = toolbar } };
+
+        // Configuración para la gráfica de dos líneas
+        optionsLineas = new ApexChartOptions<SemanaCalidadDTO>
+        {
+            Theme = new Theme { Mode = Mode.Dark },
+            Chart = new Chart { Background = "transparent", Toolbar = toolbar },
+            Stroke = new Stroke { Curve = Curve.Smooth, Width = 4 }, // Líneas gorditas y suaves
+            Markers = new Markers { Size = 5 } // Puntos en cada día
+        };
+
+        optionsHoras = new ApexChartOptions<HoraDTO> { Theme = new Theme { Mode = Mode.Dark }, Chart = new Chart { Background = "transparent", Toolbar = toolbar }, Stroke = new Stroke { Curve = Curve.Smooth } };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ActualizarTodo();
+        }
+    }
+
+    private async Task ActualizarTodo()
+    {
+        var inicio = FechaInicio.Date;
+        var fin = FechaFin.Date.AddDays(1).AddTicks(-1);
+
+        var registros = await Db.HistoricoDelTrabajo.Where(h => h.Fecha >= inicio && h.Fecha <= fin).ToListAsync();
+
+        // Actualización de KPIs
+        TotalPiezasRango = registros.Count;
+        TotalOk = registros.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("terminado") || r.Estado.ToLower().Contains("ok")));
+        TotalConFalta = registros.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("rechazo") || r.Estado.ToLower().Contains("falta") || r.Estado.ToLower().Contains("error")));
+
+        // Datos Diarios
+        ProdDias = registros.GroupBy(h => h.Fecha.Date).Select(g => new ProduccionDiaDTO { Dia = g.Key.ToString("dd/MM"), Total = g.Count() }).OrderBy(x => x.Dia).ToList();
+        var recordObj = ProdDias.OrderByDescending(x => x.Total).FirstOrDefault();
+        DiaRecord = recordObj != null ? $"{recordObj.Dia} ({recordObj.Total})" : "--";
+
+        // Datos Horas
+        HorasData = registros.GroupBy(h => h.Fecha.Hour).Select(g => new HoraDTO { Hora = g.Key, Total = g.Count() }).OrderBy(x => x.Hora).ToList();
+
+        // Datos Semana (Líneas Verde y Roja)
+        SemanaData = registros.GroupBy(h => h.Fecha.DayOfWeek)
+            .Select(g => new SemanaCalidadDTO
+            {
+                NombreDia = TraducirDia(g.Key),
+                CantidadOk = g.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("terminado") || r.Estado.ToLower().Contains("ok"))),
+                CantidadError = g.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("rechazo") || r.Estado.ToLower().Contains("falta") || r.Estado.ToLower().Contains("error"))),
+                Orden = (int)g.Key
+            }).OrderBy(x => x.Orden == 0 ? 7 : x.Orden).ToList();
+
+        StateHasChanged();
+
+        if (chart1 != null) await chart1.UpdateSeriesAsync(true);
+        if (chart2 != null) await chart2.UpdateSeriesAsync(true);
+        if (chart3 != null) await chart3.UpdateSeriesAsync(true);
+    }
+
+    private string TraducirDia(DayOfWeek d) => d switch
+    {
+        DayOfWeek.Monday => "Lun",
+        DayOfWeek.Tuesday => "Mar",
+        DayOfWeek.Wednesday => "Mié",
+        DayOfWeek.Thursday => "Jue",
+        DayOfWeek.Friday => "Vie",
+        DayOfWeek.Saturday => "Sáb",
+        DayOfWeek.Sunday => "Dom",
+        _ => d.ToString()
+    };
+}
