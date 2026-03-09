@@ -9,7 +9,16 @@
         </div>
     </div>
 
-    @* Esta es la sección que se colapsa *@
+    <div class="nav-item-v2">
+        <NavLink class="nav-link-v2" href="avisos">
+            <div class="link-content">
+                <i class="bi bi-megaphone-fill"></i>
+                <span>Tablón Avisos</span>
+            </div>
+            <div class="active-indicator"></div>
+        </NavLink>
+    </div>
+
     <div class="nav-scrollable-v2">
         <nav class="flex-column nav-custom">
             <div class="nav-category">SISTEMA</div>
@@ -45,6 +54,17 @@
             </div>
 
             <div class="nav-category mt-4">OPERACIONES</div>
+
+            @* NUEVA SECCIÓN DE TRABAJADORES *@
+            <div class="nav-item-v2">
+                <NavLink class="nav-link-v2 nav-workers" href="trabajadores">
+                    <div class="link-content">
+                        <i class="bi bi-people-fill"></i>
+                        <span>Trabajadores</span>
+                    </div>
+                    <div class="active-indicator indicator-workers"></div>
+                </NavLink>
+            </div>
 
             <div class="nav-item-v2">
                 <NavLink class="nav-link-v2" href="weather">
@@ -82,29 +102,32 @@
         z-index: 1050;
     }
 
-    /* --- MEJORA DE ICONOS: PERSISTENCIA DE COLOR --- */
+    /* MEJORA DE ICONOS */
     .nav-link-v2 i {
         margin-right: 12px;
         font-size: 1.1rem;
-        color: #d4a373 !important; /* Mantiene el dorado original */
+        color: #d4a373 !important;
         opacity: 0.8;
         transition: all 0.3s ease;
     }
 
-    /* Color específico para el icono de Accesos (Cian) */
+    /* Colores específicos por sección */
     .nav-link-v2.nav-security i {
         color: #00f2ff !important;
     }
 
-    /* Efecto cuando la pestaña está activa o tiene el mouse encima */
+    .nav-link-v2.nav-workers i {
+        color: #d4a373 !important;
+    }
+
     .nav-link-v2:hover i,
     .nav-link-v2.active i {
         opacity: 1 !important;
         transform: scale(1.1);
-        text-shadow: 0 0 10px currentColor; /* Brillo del color del icono */
+        text-shadow: 0 0 10px currentColor;
     }
 
-    /* --- COMPORTAMIENTO MÓVIL --- */
+    /* COMPORTAMIENTO MÓVIL */
     @@media (max-width: 640.98px) {
         .sidebar-premium {
             position: fixed;
@@ -118,7 +141,7 @@
             }
     }
 
-    /* LOGO Y MARCA */
+    /* LOGO */
     .logo-icon {
         font-size: 1.8rem;
         color: #d4a373;
@@ -169,17 +192,23 @@
             background: rgba(212, 163, 115, 0.05);
         }
 
+        /* Estados activos */
         .nav-link-v2.active {
             color: #d4a373 !important;
             background: linear-gradient(90deg, rgba(212,163,115,0.1) 0%, transparent 100%);
         }
 
-            /* Indicador lateral específico para Seguridad */
             .nav-link-v2.active.nav-security {
                 color: #00f2ff !important;
                 background: linear-gradient(90deg, rgba(0, 242, 255, 0.1) 0%, transparent 100%);
             }
 
+            .nav-link-v2.active.nav-workers {
+                color: #d4a373 !important;
+                background: linear-gradient(90deg, rgba(212, 163, 115, 0.1) 0%, transparent 100%);
+            }
+
+    /* Indicadores laterales */
     .active-indicator {
         position: absolute;
         left: 0;
@@ -194,6 +223,11 @@
     .indicator-security {
         background: #00f2ff !important;
         box-shadow: 0 0 10px #00f2ff !important;
+    }
+
+    .indicator-workers {
+        background: #d4a373 !important;
+        box-shadow: 0 0 10px #d4a373 !important;
     }
 
     .nav-link-v2.active .active-indicator {

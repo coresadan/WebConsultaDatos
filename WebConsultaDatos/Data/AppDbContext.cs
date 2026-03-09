@@ -10,6 +10,7 @@ namespace WebConsultaDatos.Data
         public DbSet<CaracteristicasDePiezas> RegistroDePiezas { get; set; }
         public DbSet<HistoricoTrabajo> HistoricoDelTrabajo { get; set; }
         public DbSet<SesionTrabajo> SesionesDeTrabajo { get; set; }
+        public DbSet<Aviso> Avisos { get; set; } // Añadimos la tabla nueva
 
         public AppDbContext()
         {
@@ -24,11 +25,14 @@ namespace WebConsultaDatos.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Mapeo de nombres exactos para evitar errores de pluralización
+            // Mantenemos tus mapeos originales que sabemos que funcionan
             modelBuilder.Entity<CaracteristicasDePiezas>().ToTable("RegistroDePiezas");
             modelBuilder.Entity<Usuario>().ToTable("Usuarios");
-            modelBuilder.Entity<HistoricoTrabajo>().ToTable("HistóricoDelTrabajo");
+            modelBuilder.Entity<HistoricoTrabajo>().ToTable("HistóricoDelTrabajo"); // Con tu tilde original
             modelBuilder.Entity<SesionTrabajo>().ToTable("SesionesDeTrabajo");
+
+            // Añadimos el mapeo de Avisos
+            modelBuilder.Entity<Aviso>().ToTable("Avisos");
         }
     }
 }

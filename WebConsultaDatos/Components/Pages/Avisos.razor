@@ -1,0 +1,301 @@
+﻿@page "/avisos"
+@using Microsoft.EntityFrameworkCore
+@using WebConsultaDatos.Data
+@inject AppDbContext Db
+
+<!-- ICONOS + TIPOGRAFÍAS (CORRECCIÓN CRÍTICA) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet">
+
+<div class="board-container animate__animated animate__fadeIn">
+
+    <div class="board-header">
+        <div class="header-info">
+            <h2 class="title-neon"><i class="bi bi-megaphone-fill"></i> TABLÓN DE ANUNCIOS</h2>
+            <div class="header-badge">
+                <span class="pulse-dot"></span> SISTEMA TRAZA.WOOD CONECTADO
+            </div>
+        </div>
+
+        <button class="btn-new-notice" @onclick="() => mostrarFormulario = !mostrarFormulario">
+            <i class="bi @(mostrarFormulario ? "bi-x-lg" : "bi-plus-lg")"></i>
+            @(mostrarFormulario ? "CANCELAR" : "NUEVO AVISO")
+        </button>
+    </div>
+
+    @if (mostrarFormulario)
+    {
+        <div class="form-overlay animate__animated animate__slideInDown">
+            <div class="notice-form">
+                <div class="form-grid">
+                    <input @bind="nuevoAviso.Titulo" placeholder="TÍTULO DEL AVISO..." class="form-input" />
+                    <input @bind="nuevoAviso.Emisor" placeholder="TU NOMBRE / CARGO..." class="form-input" />
+
+                    <select @bind="nuevoAviso.Prioridad" class="form-input">
+                        <option value="Baja">PRIORIDAD: BAJA</option>
+                        <option value="Media">PRIORIDAD: MEDIA</option>
+                        <option value="Alta">PRIORIDAD: ALTA</option>
+                        <option value="Urgente">PRIORIDAD: URGENTE</option>
+                    </select>
+
+                    <select @bind="nuevoAviso.Categoria" class="form-input">
+                        <option value="General">CATEGORÍA: GENERAL</option>
+                        <option value="Producción">CATEGORÍA: PRODUCCIÓN</option>
+                        <option value="Logística">CATEGORÍA: LOGÍSTICA</option>
+                        <option value="Seguridad">CATEGORÍA: SEGURIDAD</option>
+                    </select>
+                </div>
+
+                <textarea @bind="nuevoAviso.Mensaje" placeholder="ESCRIBE EL MENSAJE AQUÍ..." rows="3" class="form-textarea"></textarea>
+
+                <button class="btn-send" @onclick="GuardarAviso">
+                    PUBLICAR EN EL NÚCLEO <i class="bi bi-send-fill"></i>
+                </button>
+            </div>
+        </div>
+    }
+
+    <div class="notices-masonry">
+        @if (ListaAvisos == null || !ListaAvisos.Any())
+        {
+            <div class="empty-state">No hay avisos registrados.</div>
+        }
+        else
+        {
+            @foreach (var aviso in ListaAvisos)
+            {
+                <div class="notice-card @aviso.Prioridad.ToLower()">
+                    <div class="notice-top">
+                        <span class="category-tag"><i class="bi bi-tag"></i> @aviso.Categoria.ToUpper()</span>
+                        <span class="date-tag">@aviso.Fecha?.ToString("dd/MM HH:mm")</span>
+                    </div>
+
+                    <h3 class="notice-title">@aviso.Titulo</h3>
+                    <p class="notice-body">@aviso.Mensaje</p>
+
+                    <div class="notice-footer">
+                        <div class="emisor-info">
+                            <div class="avatar">@(string.IsNullOrEmpty(aviso.Emisor) ? "?" : aviso.Emisor.Substring(0, 1))</div>
+                            <span class="emisor-name">@aviso.Emisor</span>
+                        </div>
+
+                        @if (aviso.Prioridad == "Urgente")
+                        {
+                            <div class="alert-icon-urgent shadow-pulse">
+                                <i class="bi bi-exclamation-octagon-fill"></i>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<style>
+    /* CONTENEDOR GENERAL */
+    .board-container {
+        padding: 2rem;
+        background: #0b0b0b;
+        min-height: 100vh;
+        font-family: 'JetBrains Mono', monospace;
+        color: #e6e6e6;
+    }
+
+    /* CABECERA */
+    .title-neon {
+        color: #d4a373;
+        font-family: 'Orbitron', sans-serif;
+        text-shadow: 0 0 10px rgba(212, 163, 115, 0.4);
+    }
+
+    .header-badge {
+        font-size: 0.8rem;
+        color: #00ff88;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .btn-new-notice {
+        background: transparent;
+        border: 1px solid #d4a373;
+        color: #d4a373;
+        padding: 10px 20px;
+        cursor: pointer;
+        font-family: 'Orbitron', sans-serif;
+        transition: 0.2s;
+    }
+
+        .btn-new-notice:hover {
+            background: #d4a373;
+            color: #000;
+        }
+
+    /* GRID DE TARJETAS */
+    .notices-masonry {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .notice-card {
+        background: #151515;
+        border: 1px solid #333;
+        border-left: 5px solid #555;
+        padding: 1.5rem;
+        border-radius: 6px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.4);
+    }
+
+        .notice-card.urgente {
+            border-left-color: #ff4444;
+            background: linear-gradient(145deg, #2a0f0f, #151515);
+        }
+
+        .notice-card.alta {
+            border-left-color: #ff8800;
+        }
+
+        .notice-card.media {
+            border-left-color: #ffbb33;
+        }
+
+        .notice-card.baja {
+            border-left-color: #00C851;
+        }
+
+    /* TEXTOS */
+    .notice-title {
+        color: #fff;
+        font-size: 1.3rem;
+        margin: 10px 0;
+        font-family: 'Orbitron', sans-serif;
+    }
+
+    .notice-body {
+        color: #cfcfcf;
+        font-size: 0.95rem;
+        line-height: 1.4;
+    }
+
+    .category-tag {
+        color: #aaa;
+        font-size: 0.75rem;
+        font-weight: bold;
+    }
+
+    .date-tag {
+        color: #777;
+        font-size: 0.75rem;
+    }
+
+    /* FORMULARIO */
+    .form-overlay {
+        background: #111;
+        border: 1px solid #d4a373;
+        padding: 20px;
+        margin-bottom: 2rem;
+        border-radius: 8px;
+    }
+
+    .form-input, .form-textarea {
+        background: #000;
+        border: 1px solid #444;
+        color: #fff;
+        padding: 12px;
+        width: 100%;
+        margin-bottom: 10px;
+        border-radius: 4px;
+    }
+
+    .btn-send {
+        background: #d4a373;
+        color: #000;
+        border: none;
+        padding: 12px;
+        width: 100%;
+        font-weight: bold;
+        cursor: pointer;
+        font-family: 'Orbitron', sans-serif;
+    }
+
+    /* AVATAR */
+    .avatar {
+        width: 30px;
+        height: 30px;
+        background: #222;
+        color: #d4a373;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #d4a373;
+        font-weight: bold;
+    }
+
+    /* EFECTO PULSO */
+    .pulse-dot {
+        height: 8px;
+        width: 8px;
+        background: #00ff88;
+        border-radius: 50%;
+        display: inline-block;
+        animation: pulse 2s infinite;
+    }
+
+    @@keyframes pulse {
+        0% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.3;
+        }
+
+        100% {
+            opacity: 1;
+        }
+    }
+</style>
+
+@code {
+    private List<Aviso> ListaAvisos = new();
+    private Aviso nuevoAviso = new() { Prioridad = "Baja", Categoria = "General" };
+    private bool mostrarFormulario = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarAvisos();
+    }
+
+    private async Task CargarAvisos()
+    {
+        try
+        {
+            ListaAvisos = await Db.Avisos
+                .OrderByDescending(a => a.Fecha)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    private async Task GuardarAviso()
+    {
+        if (!string.IsNullOrWhiteSpace(nuevoAviso.Titulo))
+        {
+            nuevoAviso.Fecha = DateTime.Now;
+            Db.Avisos.Add(nuevoAviso);
+            await Db.SaveChangesAsync();
+
+            nuevoAviso = new Aviso() { Prioridad = "Baja", Categoria = "General" };
+            mostrarFormulario = false;
+
+            await CargarAvisos();
+        }
+    }
+}
