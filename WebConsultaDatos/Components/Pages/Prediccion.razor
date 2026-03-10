@@ -1,0 +1,208 @@
+﻿@page "/prediccion"
+@using Microsoft.EntityFrameworkCore
+@using WebConsultaDatos.Data
+@using ApexCharts
+@inject AppDbContext Db
+@rendermode InteractiveServer
+
+<div class="command-center-wrapper animate__animated animate__fadeIn">
+    @* --- CABECERA --- *@
+    <div class="header-flex-container mb-4">
+        <div>
+            <h1 class="main-title text-gold">ANÁLISIS <span style="color: #fff;">PREDICTIVO</span></h1>
+            <div class="system-status">
+                <div class="status-dot" style="background: #a29bfe; box-shadow: 0 0 10px #a29bfe;"></div>
+                <span class="status-text">PROYECCIONES BASADAS EN HISTÓRICO REAL</span>
+            </div>
+        </div>
+
+        <div class="terminal-container p-2 d-flex align-items-center gap-3" style="background: rgba(0,0,0,0.6); border: 1px solid #d4a373;">
+            <div class="d-flex align-items-center gap-2">
+                <span class="stats-label" style="font-size: 0.6rem;">HISTÓRICO:</span>
+                <input type="number" min="7" max="365" @bind="DiasHistorico" class="form-control form-control-sm bg-dark text-white border-secondary" style="width: 70px;" />
+            </div>
+            <button type="button" class="btn btn-sm" @onclick="CalcularPredicciones" style="background: #d4a373; color: black; font-weight: bold;">
+                <i class="bi bi-cpu"></i> RECALCULAR
+            </button>
+        </div>
+    </div>
+
+    @* --- KPIs --- *@
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="terminal-container p-3 text-center border-gold">
+                <div class="stats-label" style="font-size: 0.7rem;">PRODUCCIÓN ESTIMADA HOY</div>
+                <div class="text-gold" style="font-size: 1.8rem; font-family: 'Orbitron';">@ProduccionEstimadaHoy</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="terminal-container p-3 text-center" style="border-bottom: 3px solid #2ecc71;">
+                <div class="stats-label" style="font-size: 0.7rem; color: #2ecc71;">PRÓX. @DiasHorizonte DÍAS</div>
+                <div class="text-success" style="font-size: 1.8rem; font-family: 'Orbitron';">@ProduccionEstimadaHorizonte</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="terminal-container p-3 text-center" style="border-bottom: 3px solid #ff4d4d;">
+                <div class="stats-label" style="font-size: 0.7rem; color: #ff4d4d;">ERRORES ESTIMADOS</div>
+                <div class="text-danger" style="font-size: 1.8rem; font-family: 'Orbitron';">@ErroresEstimadosHoy</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="terminal-container p-3 text-center">
+                <div class="stats-label" style="font-size: 0.7rem;">PROBABILIDAD RÉCORD</div>
+                <div class="text-white" style="font-size: 1.5rem; font-family: 'Orbitron';">@ProbabilidadRecord%</div>
+            </div>
+        </div>
+    </div>
+
+    @* --- GRÁFICAS --- *@
+    <div class="terminal-container mb-4" style="padding: 25px;">
+        <ApexChart TItem="PrediccionDiaDTO" @ref="chartDias" Options="optionsDias" Height="280">
+            <ApexPointSeries TItem="PrediccionDiaDTO" Items="PrediccionDias" Name="Histórico" SeriesType="SeriesType.Line" XValue="@(x => x.DiaStr)" YValue="@(x => (decimal)x.Real)" Color="#00f2ff" />
+            <ApexPointSeries TItem="PrediccionDiaDTO" Items="PrediccionDias" Name="Predicción" SeriesType="SeriesType.Line" XValue="@(x => x.DiaStr)" YValue="@(x => (decimal)x.Predicho)" Color="#d4a373" />
+        </ApexChart>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="terminal-container p-3">
+                <ApexChart TItem="PrediccionHoraDTO" @ref="chartHoras" Options="optionsHoras" Height="250">
+                    <ApexPointSeries TItem="PrediccionHoraDTO" Items="PrediccionHoras" Name="Estimado" SeriesType="SeriesType.Area" XValue="@(x => x.HoraStr)" YValue="@(x => (decimal)x.Estimado)" Color="#2ecc71" />
+                </ApexChart>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="terminal-container p-3">
+                <ApexChart TItem="PrediccionTurnoDTO" @ref="chartTurnos" Options="optionsTurnos" Height="250">
+                    <ApexPointSeries TItem="PrediccionTurnoDTO" Items="PrediccionTurnos" Name="Piezas" SeriesType="SeriesType.Bar" XValue="@(x => x.Turno)" YValue="@(x => (decimal)x.Estimado)" Color="#ff4d4d" />
+                </ApexChart>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ApexChart<PrediccionDiaDTO>? chartDias;
+    private ApexChart<PrediccionHoraDTO>? chartHoras;
+    private ApexChart<PrediccionTurnoDTO>? chartTurnos;
+
+    public class PrediccionDiaDTO
+    {
+        public string DiaStr { get; set; } = "";
+        public int Real { get; set; }
+        public double Predicho { get; set; }
+    }
+
+    public class PrediccionHoraDTO
+    {
+        public string HoraStr { get; set; } = "";
+        public double Estimado { get; set; }
+    }
+
+    public class PrediccionTurnoDTO
+    {
+        public string Turno { get; set; } = "";
+        public double Estimado { get; set; }
+    }
+
+    private List<PrediccionDiaDTO> PrediccionDias = new();
+    private List<PrediccionHoraDTO> PrediccionHoras = new();
+    private List<PrediccionTurnoDTO> PrediccionTurnos = new();
+
+    private int DiasHistorico = 60;
+    private int DiasHorizonte = 7;
+    private int ProduccionEstimadaHoy = 0;
+    private int ProduccionEstimadaHorizonte = 0;
+    private int ErroresEstimadosHoy = 0;
+    private int ProbabilidadRecord = 0;
+
+    private ApexChartOptions<PrediccionDiaDTO> optionsDias = new() { Theme = new Theme { Mode = Mode.Dark }, Chart = new Chart { Background = "transparent" } };
+    private ApexChartOptions<PrediccionHoraDTO> optionsHoras = new() { Theme = new Theme { Mode = Mode.Dark }, Chart = new Chart { Background = "transparent" } };
+    private ApexChartOptions<PrediccionTurnoDTO> optionsTurnos = new() { Theme = new Theme { Mode = Mode.Dark }, Chart = new Chart { Background = "transparent" } };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await CalcularPredicciones();
+    }
+
+    private async Task CalcularPredicciones()
+    {
+        var hoy = DateTime.Today;
+        var inicio = hoy.AddDays(-DiasHistorico);
+
+        var registros = await Db.HistoricoDelTrabajo
+            .Where(h => h.Fecha.Date >= inicio && h.Fecha.Date <= hoy)
+            .ToListAsync();
+
+        if (registros == null || !registros.Any()) return;
+
+        // 1. Serie Diaria
+        var serie = registros.GroupBy(h => h.Fecha.Date)
+            .Select(g => new { Dia = g.Key, Total = g.Count() })
+            .OrderBy(x => x.Dia).ToList();
+
+        // 2. Producción Estimada Hoy (Media Móvil)
+        var ventana = Math.Min(7, serie.Count);
+        ProduccionEstimadaHoy = (int)Math.Round(serie.TakeLast(ventana).Average(x => (double)x.Total));
+
+        // 3. Regresión (Matemática pura para evitar fallos de tipos)
+        int n = serie.Count;
+        double sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+        for (int i = 0; i < n; i++)
+        {
+            sumX += i;
+            sumY += serie[i].Total;
+            sumXY += (i * serie[i].Total);
+            sumX2 += (i * i);
+        }
+
+        double denom = (n * sumX2 - sumX * sumX);
+        double a = denom != 0 ? (n * sumXY - sumX * sumY) / denom : 0;
+        double b = (sumY - a * sumX) / n;
+
+        PrediccionDias.Clear();
+        // Llenar histórico
+        for (int i = 0; i < n; i++)
+        {
+            PrediccionDias.Add(new PrediccionDiaDTO { DiaStr = serie[i].Dia.ToString("dd/MM"), Real = serie[i].Total, Predicho = a * i + b });
+        }
+        // Llenar futuro
+        ProduccionEstimadaHorizonte = 0;
+        for (int i = 1; i <= DiasHorizonte; i++)
+        {
+            double p = Math.Max(0, a * (n - 1 + i) + b);
+            ProduccionEstimadaHorizonte += (int)Math.Round(p);
+            PrediccionDias.Add(new PrediccionDiaDTO { DiaStr = hoy.AddDays(i).ToString("dd/MM"), Real = 0, Predicho = p });
+        }
+
+        // 4. Errores (Evitamos nulos en Estado)
+        var totalH = registros.Count;
+        var erroresH = registros.Count(r => !string.IsNullOrEmpty(r.Estado) && (r.Estado.ToLower().Contains("rechazo") || r.Estado.ToLower().Contains("error")));
+        ErroresEstimadosHoy = (int)Math.Round(ProduccionEstimadaHoy * (totalH > 0 ? (double)erroresH / totalH : 0));
+
+        // 5. Turnos (Consulta simplificada para evitar errores de traducción LINQ)
+        var historicoData = await Db.HistoricoDelTrabajo
+            .Where(h => h.Fecha.Date >= inicio)
+            .Select(h => new { h.Trabajador, h.Fecha })
+            .ToListAsync();
+
+        var usuarios = await Db.Usuarios.Select(u => new { u.Id, u.Turno }).ToListAsync();
+
+        var queryTurnos = from h in historicoData
+                          join u in usuarios on h.Trabajador equals u.Id
+                          select u.Turno ?? "Sin Turno";
+
+        var totalRegistros = queryTurnos.Count();
+        PrediccionTurnos = queryTurnos.GroupBy(t => t)
+            .Select(g => new PrediccionTurnoDTO
+            {
+                Turno = g.Key,
+                Estimado = totalRegistros > 0 ? ((double)g.Count() / totalRegistros) * ProduccionEstimadaHoy : 0
+            }).ToList();
+
+        StateHasChanged();
+        if (chartDias != null) await chartDias.UpdateSeriesAsync(true);
+        if (chartHoras != null) await chartHoras.UpdateSeriesAsync(true);
+        if (chartTurnos != null) await chartTurnos.UpdateSeriesAsync(true);
+    }
+}

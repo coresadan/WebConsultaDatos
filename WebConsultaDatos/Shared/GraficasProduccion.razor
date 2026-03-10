@@ -1,0 +1,83 @@
+﻿@using ApexCharts
+@using WebConsultaDatos.Data
+
+<div class="row mb-4">
+    @if (MostrarDiaria)
+    {
+        <div class="col-md-12 mb-4">
+            <div class="terminal-container" style="padding: 25px;">
+                <div class="stats-label mb-4" style="font-size: 0.8rem;"><i class="bi bi-cpu-fill text-gold me-2"></i> EVOLUCIÓN DIARIA</div>
+                <ApexChart TItem="ProduccionDiaDTO" @ref="chart1" Options="optionsBarras" Height="250">
+                    <ApexPointSeries TItem="ProduccionDiaDTO" Items="ProdDias" Name="Total" SeriesType="SeriesType.Bar" XValue="@(x => x.Dia)" YValue="@(x => (decimal)x.Total)" Color="#d4a373" />
+                </ApexChart>
+            </div>
+        </div>
+    }
+
+    @if (MostrarCalidad)
+    {
+        <div class="@(SoloCalidad ? "col-md-12" : "col-md-7") mb-4">
+            <div class="terminal-container p-3" style="height: 400px;">
+                <div class="stats-label mb-3"><i class="bi bi-graph-up text-success me-2"></i>TENDENCIA DE CALIDAD SEMANAL</div>
+                <ApexChart TItem="SemanaCalidadDTO" @ref="chart2" Options="optionsLineas" Height="320">
+                    <ApexPointSeries TItem="SemanaCalidadDTO" Items="SemanaData" Name="Terminadas OK" SeriesType="SeriesType.Line" XValue="@(x => x.NombreDia)" YValue="@(x => (decimal)x.CantidadOk)" Color="#2ecc71" />
+                    <ApexPointSeries TItem="SemanaCalidadDTO" Items="SemanaData" Name="Con Falta" SeriesType="SeriesType.Line" XValue="@(x => x.NombreDia)" YValue="@(x => (decimal)x.CantidadError)" Color="#ff4d4d" />
+                </ApexChart>
+            </div>
+        </div>
+    }
+
+    @if (MostrarHoras)
+    {
+        <div class="col-md-5 mb-4">
+            <div class="terminal-container p-3" style="height: 400px;">
+                <div class="stats-label mb-3"><i class="bi bi-clock-history text-warning me-2"></i>CARGA POR HORA</div>
+                <ApexChart TItem="HoraDTO" @ref="chart3" Options="optionsHoras" Height="320">
+                    <ApexPointSeries TItem="HoraDTO" Items="HorasData" Name="Piezas" SeriesType="SeriesType.Area" XValue="@(x => x.HoraStr)" YValue="@(x => (decimal)x.Total)" Color="#00f2ff" />
+                </ApexChart>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public List<ProduccionDiaDTO> ProdDias { get; set; } = new();
+    [Parameter] public List<SemanaCalidadDTO> SemanaData { get; set; } = new();
+    [Parameter] public List<HoraDTO> HorasData { get; set; } = new();
+
+    // Interruptores de visibilidad
+    [Parameter] public bool MostrarDiaria { get; set; } = true;
+    [Parameter] public bool MostrarCalidad { get; set; } = true;
+    [Parameter] public bool MostrarHoras { get; set; } = true;
+    [Parameter] public bool SoloCalidad { get; set; } = false;
+
+    private ApexChart<ProduccionDiaDTO>? chart1;
+    private ApexChart<SemanaCalidadDTO>? chart2;
+    private ApexChart<HoraDTO>? chart3;
+
+    private ApexChartOptions<ProduccionDiaDTO> optionsBarras = new();
+    private ApexChartOptions<SemanaCalidadDTO> optionsLineas = new();
+    private ApexChartOptions<HoraDTO> optionsHoras = new();
+
+    protected override void OnInitialized()
+    {
+        var toolbar = new Toolbar { Show = true, Tools = new Tools { Download = true, Zoom = true, Pan = true, Reset = true } };
+
+        optionsBarras = new ApexChartOptions<ProduccionDiaDTO> { Theme = new Theme { Mode = Mode.Dark }, Chart = new Chart { Background = "transparent", Toolbar = toolbar } };
+        optionsLineas = new ApexChartOptions<SemanaCalidadDTO>
+        {
+            Theme = new Theme { Mode = Mode.Dark },
+            Chart = new Chart { Background = "transparent", Toolbar = toolbar },
+            Stroke = new Stroke { Curve = Curve.Smooth, Width = 4 },
+            Markers = new Markers { Size = 5 }
+        };
+        optionsHoras = new ApexChartOptions<HoraDTO> { Theme = new Theme { Mode = Mode.Dark }, Chart = new Chart { Background = "transparent", Toolbar = toolbar }, Stroke = new Stroke { Curve = Curve.Smooth } };
+    }
+
+    public async Task RefreshCharts()
+    {
+        if (chart1 != null) await chart1.UpdateSeriesAsync(true);
+        if (chart2 != null) await chart2.UpdateSeriesAsync(true);
+        if (chart3 != null) await chart3.UpdateSeriesAsync(true);
+    }
+}

@@ -22,6 +22,8 @@
         <div class="header-divider"></div>
     </div>
 
+    
+
     @if (ListaUsuarios == null || !ListaUsuarios.Any())
     {
         <div class="loading-box">
@@ -31,47 +33,12 @@
     }
     else
     {
+
+        
         <div class="workers-grid-compact">
             @foreach (var usuario in ListaUsuarios)
             {
-                <div class="worker-card-compact">
-                    <div class="compact-header">
-                        <h3 class="worker-name">@usuario.Nombre</h3>
-                        <span class="worker-role">@usuario.Rol</span>
-                    </div>
-
-                    <div class="compact-body">
-                        <div class="info-line">
-                            <i class="bi bi-fingerprint gold-icon"></i>
-                            <span class="info-value">ID: #@usuario.Id</span>
-                        </div>
-
-                        <div class="info-line">
-                            <i class="bi bi-clock-history gold-icon"></i>
-                            <span class="info-value cyan">@usuario.Turno</span>
-                        </div>
-
-                        <div class="info-line">
-                            <i class="bi bi-globe-americas gold-icon"></i>
-                            <span class="info-value">@usuario.Nacionalidad</span>
-                        </div>
-
-                        <div class="info-line">
-                            <i class="bi bi-award gold-icon"></i>
-                            <span class="info-value">@usuario.Antiguedad</span>
-                        </div>
-                    </div>
-
-                    <div class="compact-footer">
-                        <span class="registered-tag">
-                            <i class="bi bi-shield-check"></i> REGISTRADO EN SISTEMA
-                        </span>
-
-                        <button class="btn-view">
-                            <i class="bi bi-eye"></i>
-                        </button>
-                    </div>
-                </div>
+                <PruebaTrabajador usuario=usuario Boton="Pruebas"/>
             }
         </div>
     }
@@ -92,5 +59,10 @@
         {
             Console.WriteLine($"Error crítico en núcleo: {ex.Message}");
         }
+    }
+
+    void Pruebas()
+    {
+        Console.WriteLine("hola");
     }
 }

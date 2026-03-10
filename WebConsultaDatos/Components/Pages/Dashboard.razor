@@ -1,13 +1,13 @@
 ﻿@page "/produccion"
 @using Microsoft.EntityFrameworkCore
 @using WebConsultaDatos.Data
-@using ApexCharts
+@using WebConsultaDatos.Shared
 @inject AppDbContext Db
 @rendermode InteractiveServer
 
 <div class="command-center-wrapper animate__animated animate__fadeIn">
 
-    @* --- CABECERA Y FILTROS --- *@
+    @* --- CABECERA Y FILTROS (INTACTO) --- *@
     <div class="header-flex-container mb-4">
         <div>
             <h1 class="main-title text-gold">SISTEMA <span style="color: #fff;">ESTRATEGIA</span></h1>
@@ -27,7 +27,6 @@
                 <input type="date" @bind="FechaFin" class="form-control form-control-sm bg-dark text-white border-secondary" />
             </div>
 
-            @* --- SELECTOR DE TURNO --- *@
             <div class="d-flex align-items-center gap-2">
                 <span class="stats-label" style="font-size: 0.6rem;">TURNO:</span>
                 <select @bind="TurnoSeleccionado" class="form-control form-control-sm bg-dark text-white border-secondary">
@@ -44,7 +43,7 @@
         </div>
     </div>
 
-    @* --- KPIs SUPERIORES --- *@
+    @* --- KPIs SUPERIORES (INTACTO) --- *@
     <div class="row mb-4">
         <div class="col-md-3">
             <div class="terminal-container p-3 text-center border-gold">
@@ -72,46 +71,25 @@
         </div>
     </div>
 
-    @* --- GRÁFICA 1: FLUJO DIARIO --- *@
-    <div class="terminal-container mb-4" style="padding: 25px;">
-        <div class="stats-label mb-4" style="font-size: 0.8rem;"><i class="bi bi-cpu-fill text-gold me-2"></i> EVOLUCIÓN DIARIA</div>
-        <ApexChart TItem="ProduccionDiaDTO" @ref="chart1" Options="optionsBarras" Height="250">
-            <ApexPointSeries TItem="ProduccionDiaDTO" Items="ProdDias" Name="Total" SeriesType="SeriesType.Bar" XValue="@(x => x.Dia)" YValue="@(x => x.Total)" Color="#d4a373" />
-        </ApexChart>
-    </div>
-
-    <div class="row mb-4">
-        @* --- GRÁFICA 2: OK vs FALTA --- *@
-        <div class="col-md-7">
-            <div class="terminal-container p-3" style="height: 400px;">
-                <div class="stats-label mb-3"><i class="bi bi-graph-up text-success me-2"></i>TENDENCIA DE CALIDAD SEMANAL</div>
-                <ApexChart TItem="SemanaCalidadDTO" @ref="chart2" Options="optionsLineas" Height="320">
-                    <ApexPointSeries TItem="SemanaCalidadDTO" Items="SemanaData" Name="Terminadas OK" SeriesType="SeriesType.Line" XValue="@(x => x.NombreDia)" YValue="@(x => x.CantidadOk)" Color="#2ecc71" />
-                    <ApexPointSeries TItem="SemanaCalidadDTO" Items="SemanaData" Name="Con Falta" SeriesType="SeriesType.Line" XValue="@(x => x.NombreDia)" YValue="@(x => x.CantidadError)" Color="#ff4d4d" />
-                </ApexChart>
-            </div>
+    @* --- IMPLEMENTACIÓN DE GRÁFICAS HEREDADAS --- *@
+    @if (ProdDias.Any())
+    {
+        <GraficasProduccion @ref="graficasRef"
+                            ProdDias="ProdDias"
+                            SemanaData="SemanaData"
+                            HorasData="HorasData" />
+    }
+    else
+    {
+        <div class="terminal-container p-5 text-center">
+            <div class="spinner-border text-gold mb-3"></div>
+            <div class="stats-label">SINCRONIZANDO NÚCLEO DE DATOS...</div>
         </div>
-
-        @* --- GRÁFICA 3: INTENSIDAD HORARIA --- *@
-        <div class="col-md-5">
-            <div class="terminal-container p-3" style="height: 400px;">
-                <div class="stats-label mb-3"><i class="bi bi-clock-history text-warning me-2"></i>CARGA POR HORA</div>
-                <ApexChart TItem="HoraDTO" @ref="chart3" Options="optionsHoras" Height="320">
-                    <ApexPointSeries TItem="HoraDTO" Items="HorasData" Name="Piezas" SeriesType="SeriesType.Area" XValue="@(x => x.HoraStr)" YValue="@(x => x.Total)" Color="#00f2ff" />
-                </ApexChart>
-            </div>
-        </div>
-    </div>
+    }
 </div>
 
 @code {
-    private ApexChart<ProduccionDiaDTO> chart1;
-    private ApexChart<SemanaCalidadDTO> chart2;
-    private ApexChart<HoraDTO> chart3;
-
-    public class ProduccionDiaDTO { public string Dia { get; set; } = ""; public int Total { get; set; } }
-    public class HoraDTO { public int Hora { get; set; } public string HoraStr => $"{Hora}:00h"; public int Total { get; set; } }
-    public class SemanaCalidadDTO { public string NombreDia { get; set; } = ""; public int CantidadOk { get; set; } public int CantidadError { get; set; } public int Orden { get; set; } }
+    private GraficasProduccion? graficasRef;
 
     private List<ProduccionDiaDTO> ProdDias = new();
     private List<HoraDTO> HorasData = new();
@@ -119,41 +97,15 @@
 
     private DateTime FechaInicio = DateTime.Today.AddDays(-30);
     private DateTime FechaFin = DateTime.Today;
-
     private string TurnoSeleccionado = "Todos";
-
     private int TotalPiezasRango = 0;
     private int TotalOk = 0;
     private int TotalConFalta = 0;
     private string DiaRecord = "--";
 
-    private ApexChartOptions<ProduccionDiaDTO> optionsBarras = new();
-    private ApexChartOptions<SemanaCalidadDTO> optionsLineas = new();
-    private ApexChartOptions<HoraDTO> optionsHoras = new();
-
-    protected override void OnInitialized()
-    {
-        var toolbar = new Toolbar { Show = true, Tools = new Tools { Download = true, Zoom = true, Pan = true, Reset = true } };
-
-        optionsBarras = new ApexChartOptions<ProduccionDiaDTO> { Theme = new Theme { Mode = Mode.Dark }, Chart = new Chart { Background = "transparent", Toolbar = toolbar } };
-
-        optionsLineas = new ApexChartOptions<SemanaCalidadDTO>
-        {
-            Theme = new Theme { Mode = Mode.Dark },
-            Chart = new Chart { Background = "transparent", Toolbar = toolbar },
-            Stroke = new Stroke { Curve = Curve.Smooth, Width = 4 },
-            Markers = new Markers { Size = 5 }
-        };
-
-        optionsHoras = new ApexChartOptions<HoraDTO> { Theme = new Theme { Mode = Mode.Dark }, Chart = new Chart { Background = "transparent", Toolbar = toolbar }, Stroke = new Stroke { Curve = Curve.Smooth } };
-    }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            await ActualizarTodo();
-        }
+        if (firstRender) { await ActualizarTodo(); }
     }
 
     private async Task ActualizarTodo()
@@ -161,60 +113,47 @@
         var inicio = FechaInicio.Date;
         var fin = FechaFin.Date.AddDays(1).AddTicks(-1);
 
-        // --- JOIN + FILTRO DE TURNO ---
-        var query =
-            from h in Db.HistoricoDelTrabajo
-            join u in Db.Usuarios on h.Trabajador equals u.Id
-            where h.Fecha >= inicio && h.Fecha <= fin
-            select new { Registro = h, Usuario = u };
+        var query = from h in Db.HistoricoDelTrabajo
+                    join u in Db.Usuarios on h.Trabajador equals u.Id
+                    where h.Fecha >= inicio && h.Fecha <= fin
+                    select new { Registro = h, Usuario = u };
 
         if (TurnoSeleccionado != "Todos")
-        {
             query = query.Where(x => x.Usuario.Turno == TurnoSeleccionado);
-        }
 
         var registros = await query.Select(x => x.Registro).ToListAsync();
 
-        // --- KPIs ---
+        // Lógica de KPIs
         TotalPiezasRango = registros.Count;
         TotalOk = registros.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("terminado") || r.Estado.ToLower().Contains("ok")));
         TotalConFalta = registros.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("rechazo") || r.Estado.ToLower().Contains("falta") || r.Estado.ToLower().Contains("error")));
 
-        // --- DIARIO ---
-        ProdDias = registros
-            .GroupBy(h => h.Fecha.Date)
+        // Procesamiento de datos para gráficas
+        ProdDias = registros.GroupBy(h => h.Fecha.Date)
             .Select(g => new ProduccionDiaDTO { Dia = g.Key.ToString("dd/MM"), Total = g.Count() })
-            .OrderBy(x => x.Dia)
-            .ToList();
+            .OrderBy(x => x.Dia).ToList();
 
         var recordObj = ProdDias.OrderByDescending(x => x.Total).FirstOrDefault();
         DiaRecord = recordObj != null ? $"{recordObj.Dia} ({recordObj.Total})" : "--";
 
-        // --- HORAS ---
-        HorasData = registros
-            .GroupBy(h => h.Fecha.Hour)
+        HorasData = registros.GroupBy(h => h.Fecha.Hour)
             .Select(g => new HoraDTO { Hora = g.Key, Total = g.Count() })
-            .OrderBy(x => x.Hora)
-            .ToList();
+            .OrderBy(x => x.Hora).ToList();
 
-        // --- SEMANA ---
-        SemanaData = registros
-            .GroupBy(h => h.Fecha.DayOfWeek)
+        SemanaData = registros.GroupBy(h => h.Fecha.DayOfWeek)
             .Select(g => new SemanaCalidadDTO
             {
                 NombreDia = TraducirDia(g.Key),
                 CantidadOk = g.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("terminado") || r.Estado.ToLower().Contains("ok"))),
                 CantidadError = g.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("rechazo") || r.Estado.ToLower().Contains("falta") || r.Estado.ToLower().Contains("error"))),
                 Orden = (int)g.Key
-            })
-            .OrderBy(x => x.Orden == 0 ? 7 : x.Orden)
-            .ToList();
+            }).OrderBy(x => x.Orden == 0 ? 7 : x.Orden).ToList();
 
         StateHasChanged();
 
-        if (chart1 != null) await chart1.UpdateSeriesAsync(true);
-        if (chart2 != null) await chart2.UpdateSeriesAsync(true);
-        if (chart3 != null) await chart3.UpdateSeriesAsync(true);
+        // El pequeño delay para asegurar que el componente existe
+        await Task.Delay(50);
+        if (graficasRef != null) await graficasRef.RefreshCharts();
     }
 
     private string TraducirDia(DayOfWeek d) => d switch

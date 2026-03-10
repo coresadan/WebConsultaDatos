@@ -1,5 +1,6 @@
 ﻿@inherits LayoutComponentBase
 @rendermode InteractiveServer
+@inject NavigationManager Navigation
 
 <div class="page industrial-theme">
     @* SIDEBAR CONTAINER *@
@@ -14,7 +15,6 @@
             <div class="top-row-brand">
                 <div class="logo-container">
                     <div class="logo-glow"></div>
-                    @* Clase corregida para eliminar la línea azul *@
                     <a class="navbar-brand-v2" href="">
                         <i class="bi bi-gear-wide-connected logo-icon"></i>
                         <span class="brand-text">TRAZA<span class="dot">.</span>WOOD</span>
@@ -97,6 +97,17 @@
                             <div class="active-indicator"></div>
                         </NavLink>
                     </div>
+
+                    @* --- NUEVA PESTAÑA DE PREDICCIÓN --- *@
+                    <div class="nav-item-v2">
+                        <NavLink class="nav-link-v2 nav-predictive" href="prediccion">
+                            <div class="link-content">
+                                <i class="bi bi-cpu"></i>
+                                <span>Predicción IA</span>
+                            </div>
+                            <div class="active-indicator indicator-predictive"></div>
+                        </NavLink>
+                    </div>
                 </nav>
             </div>
 
@@ -128,8 +139,33 @@
 </div>
 
 @code {
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        CerrarMenu();
+    }
+
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+
     private bool MenuAbierto = false;
+
     private void ToggleMenu() => MenuAbierto = !MenuAbierto;
+
+    private void CerrarMenu()
+    {
+        if (MenuAbierto)
+        {
+            MenuAbierto = false;
+            InvokeAsync(StateHasChanged);
+        }
+    }
 }
 
 <style>
@@ -138,9 +174,24 @@
         --sidebar-width-collapsed: 8px;
         --gold-tech: #d4a373;
         --cyan-tech: #00f2ff;
+        --predictive-tech: #a29bfe; /* Color morado suave para IA */
         --transition-speed: 0.4s;
     }
 
+    /* ... (resto de tus estilos se mantienen igual) ... */
+
+    /* ESTILO ESPECÍFICO PARA EL ICONO DE PREDICCIÓN */
+    .nav-predictive i {
+        color: var(--predictive-tech) !important;
+        text-shadow: 0 0 8px rgba(162, 155, 254, 0.4);
+    }
+
+    .indicator-predictive {
+        background: var(--predictive-tech) !important;
+        box-shadow: 0 0 10px var(--predictive-tech) !important;
+    }
+
+    /* Estilos base de tu archivo anterior actualizados */
     .industrial-theme {
         display: flex;
         background-color: #050505;
@@ -149,7 +200,6 @@
         position: relative;
     }
 
-    /* BARRA LATERAL */
     .sidebar-container {
         position: fixed;
         left: 0;
@@ -188,7 +238,6 @@
         transform: translateX(0);
     }
 
-    /* ELIMINACIÓN DE LÍNEA AZUL Y ESTILO DE MARCA */
     .navbar-brand-v2 {
         text-decoration: none !important;
         border: none !important;
@@ -198,14 +247,13 @@
     }
 
     .brand-text {
-        color: #fff !important; /* Forzamos blanco para evitar el azul de link visitado */
+        color: #fff !important;
         font-weight: 800;
         letter-spacing: 2px;
         text-decoration: none !important;
         margin-left: 10px;
     }
 
-    /* BOTÓN TIRADOR */
     .menu-toggle {
         position: absolute;
         right: -42px;

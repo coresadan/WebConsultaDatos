@@ -1,12 +1,13 @@
 ﻿@page "/"
 @using WebConsultaDatos.Data
+@using Microsoft.EntityFrameworkCore
 @inject AppDbContext Db
 
 <PageTitle>Traza-Wood | Ultra Industrial Engine</PageTitle>
 
 @* Librerías de animación y estética *@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@@1.11.1/font/bootstrap-icons.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
 <div class="industrial-live-container">
     <div class="scanline-bg"></div>
@@ -14,7 +15,7 @@
 
     <div class="container py-5 content-layer">
 
-        @* Header con efecto Glitch suave *@
+        @* Header Principal *@
         <div class="text-center mb-5 animate__animated animate__fadeInDown">
             <h1 class="brand-display">TRAZA<span class="accent-glow">.</span>WOOD</h1>
             <div class="lema-container">
@@ -23,12 +24,10 @@
             </div>
         </div>
 
+        @* KPIs Superiores *@
         <div class="row g-4 mb-5">
-
-            @* KPI: Operarios *@
             <div class="col-md-3 animate__animated animate__backInLeft">
                 <div class="tech-card card-blue">
-                    <div class="card-corner-top"></div>
                     <div class="kpi-content">
                         <i class="bi bi-person-badge-fill card-icon-v2"></i>
                         <span class="kpi-label">OPERARIOS ACTIVOS</span>
@@ -38,7 +37,6 @@
                 </div>
             </div>
 
-            @* KPI: Base de Datos *@
             <div class="col-md-3 animate__animated animate__fadeInUp">
                 <div class="tech-card card-dark">
                     <div class="kpi-content">
@@ -50,7 +48,6 @@
                 </div>
             </div>
 
-            @* KPI: Terminadas *@
             <div class="col-md-3 animate__animated animate__fadeInUp">
                 <div class="tech-card card-green">
                     <div class="kpi-content">
@@ -66,10 +63,9 @@
                 </div>
             </div>
 
-            @* KPI: Pendientes (CON LA NUEVA ANIMACIÓN DE ALERTA) *@
             <div class="col-md-3 animate__animated animate__backInRight">
                 <div class="tech-card alert-mode">
-                    <div class="alert-scanner"></div> @* El nuevo escáner rojo *@
+                    <div class="alert-scanner"></div>
                     <div class="kpi-content">
                         <i class="bi bi-exclamation-octagon-fill card-icon-v2 text-danger"></i>
                         <span class="kpi-label text-danger">PENDIENTES / FALTA</span>
@@ -80,8 +76,50 @@
                     </div>
                 </div>
             </div>
-
         </div>
+
+        @* --- SECCIÓN DE GRÁFICAS SECUENCIALES --- *@
+        @if (DatosCargados)
+        {
+            @* 1. Producción Diaria *@
+            <div class="row mb-4 animate__animated animate__fadeInUp" style="animation-delay: 0.2s;">
+                <div class="col-12">
+                    <GraficasProduccion @ref="graficasRef1"
+                                        ProdDias="ProdDias"
+                                        MostrarCalidad="false"
+                                        MostrarHoras="false"
+                                        MostrarDiaria="true" />
+                </div>
+            </div>
+
+            @* 2. Calidad Semanal *@
+            <div class="row mb-4 animate__animated animate__fadeInUp" style="animation-delay: 0.4s;">
+                <div class="col-12">
+                    <GraficasProduccion @ref="graficasRef2"
+                                        SemanaData="SemanaData"
+                                        MostrarDiaria="false"
+                                        MostrarHoras="false"
+                                        SoloCalidad="true" />
+                </div>
+            </div>
+
+                        <div class="p-3 bg-black bg-opacity-20 border-top border-secondary border-opacity-25">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-success" style="font-size: 0.6rem;">SECURE_TUNNEL: ON</span>
+                                <span class="text-white-50" style="font-size: 0.6rem;">
+                                    @DateTime.Now.ToString("dd/MM/yy")
+                                </span>
+                            </div>
+                        </div>
+
+        }
+        else
+        {
+            <div class="tech-card card-dark text-center p-5 mb-5">
+                <div class="spinner-border text-warning mb-3" role="status"></div>
+                <div class="stats-label">SINCRO DE NÚCLEOS GRÁFICOS...</div>
+            </div>
+        }
 
         @* Footer con Radar *@
         <div class="text-center mt-5 animate__animated animate__fadeInUp">
@@ -100,10 +138,16 @@
 </div>
 
 @code {
-    private int TotalOperarios;
-    private int TotalPiezas;
-    private int PiezasTerminadas;
-    private int PiezasConFalta;
+    private GraficasProduccion? graficasRef1;
+    private GraficasProduccion? graficasRef2;
+    private GraficasProduccion? graficasRef3;
+
+    private List<SemanaCalidadDTO> SemanaData = new();
+    private List<ProduccionDiaDTO> ProdDias = new();
+    private List<HoraDTO> HorasData = new();
+
+    private bool DatosCargados = false;
+    private int TotalOperarios, TotalPiezas, PiezasTerminadas, PiezasConFalta;
 
     protected override void OnInitialized()
     {
@@ -114,9 +158,63 @@
             PiezasTerminadas = Db.HistoricoDelTrabajo.Count(h => h.Estado == "Terminado");
             PiezasConFalta = Db.HistoricoDelTrabajo.Count(h => h.Estado == "Falta");
         }
-        catch
+        catch { }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
         {
-            // Manejo de errores silencioso para producción rápida
+            await CargarDatos();
         }
     }
+
+    private async Task CargarDatos()
+    {
+        try
+        {
+            var registros = await Db.HistoricoDelTrabajo.ToListAsync();
+
+            if (registros.Any())
+            {
+                ProdDias = registros.GroupBy(h => h.Fecha.Date)
+                    .Select(g => new ProduccionDiaDTO { Dia = g.Key.ToString("dd/MM"), Total = g.Count() })
+                    .OrderBy(x => x.Dia).Take(10).ToList();
+
+                SemanaData = registros.GroupBy(h => h.Fecha.DayOfWeek)
+                    .Select(g => new SemanaCalidadDTO
+                    {
+                        NombreDia = TraducirDia(g.Key),
+                        CantidadOk = g.Count(r => r.Estado == "Terminado"),
+                        CantidadError = g.Count(r => r.Estado == "Falta"),
+                        Orden = (int)g.Key
+                    }).OrderBy(x => x.Orden == 0 ? 7 : x.Orden).ToList();
+
+                HorasData = registros.GroupBy(h => h.Fecha.Hour)
+                    .Select(g => new HoraDTO { Hora = g.Key, Total = g.Count() })
+                    .OrderBy(x => x.Hora).ToList();
+
+                DatosCargados = true;
+                StateHasChanged();
+
+                await Task.Delay(250);
+                if (graficasRef1 != null) await graficasRef1.RefreshCharts();
+                if (graficasRef2 != null) await graficasRef2.RefreshCharts();
+                if (graficasRef3 != null) await graficasRef3.RefreshCharts();
+            }
+        }
+        catch { }
+    }
+
+    private string TraducirDia(DayOfWeek d) => d switch
+    {
+        DayOfWeek.Monday => "Lun",
+        DayOfWeek.Tuesday => "Mar",
+        DayOfWeek.Wednesday => "Mié",
+        DayOfWeek.Thursday => "Jue",
+        DayOfWeek.Friday => "Vie",
+        DayOfWeek.Saturday => "Sáb",
+        DayOfWeek.Sunday => "Dom",
+        _ => d.ToString()
+    };
 }
