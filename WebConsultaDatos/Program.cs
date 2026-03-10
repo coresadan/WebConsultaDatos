@@ -1,21 +1,21 @@
 using WebConsultaDatos.Components;
-using WebConsultaDatos.Data; 
-using Microsoft.EntityFrameworkCore; 
+using WebConsultaDatos.Data;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// --- SECCIÓN DE SERVICIOS (Configuramos las herramientas) ---
+// --- SECCIÓN DE SERVICIOS ---
 
-// 1. Agregamos los servicios de Blazor
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// 2. REGISTRAMOS TU BASE DE DATOS (El "Enchufe")
 builder.Services.AddDbContext<AppDbContext>();
+
+builder.Services.AddSingleton<ActualizacionService>();
 
 var app = builder.Build();
 
-// --- SECCIÓN DE CONFIGURACIÓN DEL SISTEMA (El pipeline) ---
+// --- SECCIÓN DE CONFIGURACIÓN DEL SISTEMA ---
 
 if (!app.Environment.IsDevelopment())
 {
@@ -23,15 +23,26 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
 
 app.UseAntiforgery();
-
 app.MapStaticAssets();
 
-// 3. Mapeamos los componentes y activamos el modo interactivo del servidor
+// La "Puerta de Entrada" (Endpoint para el Webhook)
+// Aquí es donde llamará tu API (localhost:5194/api/notificar-cambio)
+app.MapPost("/api/notificar-cambio", (ActualizacionService service) =>
+{
+    service.NotificarCambio();
+    return Results.Ok();
+});
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.Run();
+
+// Clase auxiliar (puedes ponerla aquí mismo al final o en un archivo aparte)
+public class ActualizacionService
+{
+    public event Action? OnNuevaPieza;
+    public void NotificarCambio() => OnNuevaPieza?.Invoke();
+}

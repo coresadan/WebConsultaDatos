@@ -1,17 +1,19 @@
 ﻿@page "/registros"
 @using WebConsultaDatos.Data
 @using Microsoft.EntityFrameworkCore
+@* 1. Inyectamos el servicio y la interfaz para limpiar memoria *@
 @inject AppDbContext Db
+@inject ActualizacionService RefrescoService
+@implements IDisposable
 
 <PageTitle>LOGÍSTICA ELITE | Live Tracker</PageTitle>
 
-@* Librerías de efectos externas *@
+@* ... (Mantenemos tus librerías de efectos y estilos iguales) ... *@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
 <div class="luxury-wrapper">
-    @* Animación de entrada suave para toda la tabla *@
     <div class="table-container-live animate__animated animate__fadeIn">
 
         <div class="table-header-tech">
@@ -21,7 +23,6 @@
                     SISTEMA DE TRAZABILIDAD <span class="text-white">TOP-TIER</span>
                 </span>
 
-                @* INDICADOR LIVE ESTILO STARFIELD/TECH *@
                 <div class="live-signal-container">
                     <div class="signal-bars">
                         <div class="bar"></div>
@@ -112,14 +113,27 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // 2. Suscribirse al evento del Webhook
+        RefrescoService.OnNuevaPieza += HandleNuevaPieza;
         await CargarDatos();
+    }
+
+    // 3. Método que se ejecuta cuando la API avisa
+    private async void HandleNuevaPieza()
+    {
+        await InvokeAsync(async () =>
+        {
+            await CargarDatos();
+            StateHasChanged();
+        });
     }
 
     private async Task CargarDatos()
     {
         try
         {
-            var datos = await (from h in Db.HistoricoDelTrabajo
+            // Forzamos que Entity Framework no use caché para traer datos frescos
+            var datos = await (from h in Db.HistoricoDelTrabajo.AsNoTracking()
                                join p in Db.RegistroDePiezas on h.Pieza equals p.Id
                                join u in Db.Usuarios on h.Trabajador equals u.Id
                                select new TrazabilidadDTO
@@ -132,6 +146,7 @@
                                    Estado = h.Estado ?? "PENDIENTE"
                                })
                                .OrderByDescending(x => x.IdHistorial)
+                               .Take(50) // Limitamos a los últimos 50 para que sea veloz
                                .ToListAsync();
 
             foreach (var item in datos)
@@ -140,7 +155,6 @@
             }
 
             ListaTrazabilidad = datos;
-            StateHasChanged();
         }
         catch (Exception ex)
         {
@@ -148,39 +162,24 @@
         }
     }
 
+    // 4. Limpiar el evento al salir de la página
+    public void Dispose()
+    {
+        RefrescoService.OnNuevaPieza -= HandleNuevaPieza;
+    }
+
     private string GetColorHex(string? color)
     {
         if (string.IsNullOrWhiteSpace(color)) return "#808080";
-
         return color.Trim().ToLower() switch
         {
             "rojo" => "#FF3131",
-            "granate" => "#800000",
-            "rosa" => "#FF69B4",
-            "fucsia" => "#FF00FF",
-            "naranja" => "#FF8C00",
-            "ambar" => "#FFBF00",
-            "amarillo" => "#FFFF00",
-            "azul" => "#00BFFF",
-            "celeste" => "#87CEEB",
-            "turquesa" => "#40E0D0",
-            "cian" => "#00FFFF",
             "verde" => "#39FF14",
-            "esmeralda" => "#50C878",
-            "menta" => "#98FF98",
-            "violeta" => "#8A2BE2",
-            "purpura" => "#A020F0",
+            "azul" => "#00BFFF",
+            "amarillo" => "#FFFF00",
             "dorado" => "#D4A373",
-            "oro" => "#FFD700",
-            "plata" => "#C0C0C0",
-            "bronce" => "#CD7F32",
-            "cobre" => "#B87333",
-            "blanco" => "#FFFFFF",
-            "gris" => "#A9A9A9",
-            "antracita" => "#2F4F4F",
             "negro" => "#1A1A1A",
-            "marron" => "#8B4513",
-            "beige" => "#F5F5DC",
+            "blanco" => "#FFFFFF",
             _ => "#D4A373"
         };
     }

@@ -1,13 +1,15 @@
 ﻿@page "/seguridad"
 @using WebConsultaDatos.Data
+@using Microsoft.EntityFrameworkCore
 @inject AppDbContext Db
+@* 1. Inyectamos el servicio y el sistema de limpieza *@
+@inject ActualizacionService RefrescoService
+@implements IDisposable
 
-<!-- Bootstrap Icons -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
 <div class="security-container animate__animated animate__fadeIn">
 
-    <!-- CABECERA MEJORADA -->
     <div class="security-header animate__animated animate__fadeInDown">
         <h2 class="title-cyan-enhanced">
             <i class="bi bi-shield-lock-fill"></i> MONITOR DE ACCESOS
@@ -21,14 +23,12 @@
         <div class="header-scanline"></div>
     </div>
 
-    <!-- BUSCADOR -->
     <div class="search-box">
         <i class="bi bi-search"></i>
         <input type="text" placeholder="Buscar operario..."
                @bind="FiltroNombre" @bind:event="oninput" />
     </div>
 
-    <!-- FILTROS -->
     <div class="filter-box">
         <label>
             <input type="checkbox" @bind="FiltrarEnLinea" />
@@ -41,7 +41,6 @@
         </label>
     </div>
 
-    <!-- TABLA -->
     <div class="table-container">
         <table class="table table-dark table-hover">
             <thead>
@@ -85,27 +84,54 @@
 @code {
     private List<SesionTrabajo> ListaSesiones = new();
     private string FiltroNombre = "";
-
     private bool FiltrarEnLinea = false;
     private bool FiltrarDesconectados = false;
 
-    protected override void OnInitialized() => CargarDatosReales();
+    // 2. Usamos OnInitializedAsync para suscribirnos al evento del Webhook
+    protected override async Task OnInitializedAsync()
+    {
+        RefrescoService.OnNuevaPieza += HandleActualizacion;
+        await CargarDatosReales();
+    }
 
-    private void CargarDatosReales()
+    // 3. Este método se ejecuta cuando la API envía el aviso
+    private async void HandleActualizacion()
+    {
+        await InvokeAsync(async () =>
+        {
+            await CargarDatosReales();
+            StateHasChanged(); // Forzamos el refresco visual
+        });
+    }
+
+    private async Task CargarDatosReales()
     {
         try
         {
-            ListaSesiones = Db.SesionesDeTrabajo
+            // Usamos AsNoTracking() para que EF no nos de datos viejos en caché
+            ListaSesiones = await Db.SesionesDeTrabajo
+                              .AsNoTracking()
                               .OrderByDescending(s => s.InicioSesion)
-                              .ToList();
+                              .ToListAsync();
         }
-        catch (Exception ex) { Console.WriteLine(ex.Message); }
+        catch (Exception ex) { Console.WriteLine($"Error de sincronización: {ex.Message}"); }
     }
 
     private string CalcularDuracion(SesionTrabajo s)
     {
-        if (s.FinSesion == null) return "---";
-        var dif = s.FinSesion.Value - s.InicioSesion;
+        // Si está en línea, calculamos el tiempo que lleva hasta el momento actual
+        var fin = s.FinSesion ?? DateTime.Now;
+        var dif = fin - s.InicioSesion;
+
+        if (dif.TotalHours >= 1)
+            return $"{(int)dif.TotalHours}h {dif.Minutes}m";
+
         return $"{(int)dif.TotalMinutes} min";
+    }
+
+    // 4. Limpiamos la suscripción para evitar fugas de memoria
+    public void Dispose()
+    {
+        RefrescoService.OnNuevaPieza -= HandleActualizacion;
     }
 }
