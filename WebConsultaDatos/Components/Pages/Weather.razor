@@ -80,10 +80,15 @@
 
             <div class="col-12 col-md-3">
                 <div class="d-flex gap-2 flex-wrap">
-                    <button class="btn-tech-secondary w-100 flex-grow-1" @onclick="LimpiarFiltros">
+                    @* BOTÓN LIMPIAR CON ESTILO INYECTADO DIRECTAMENTE *@
+                    <button class="btn-tech-secondary w-100 flex-grow-1" @onclick="LimpiarFiltros"
+                            style="background-color: #0a0a0a !important; background-image: none !important; color: #d4a373 !important; border: 1px solid #d4a373 !important; font-family: 'JetBrains Mono', monospace; font-weight: 700;">
                         <i class="bi bi-eraser-fill me-2"></i> LIMPIAR
                     </button>
-                    <button class="btn-tech-action w-100 flex-grow-1" @onclick="CargarDatos">
+
+                    @* BOTÓN ACTUALIZAR CON ESTILO INYECTADO DIRECTAMENTE *@
+                    <button class="btn-tech-action w-100 flex-grow-1" @onclick="CargarDatos"
+                            style="background-color: #d4a373 !important; background-image: none !important; color: #000 !important; border: 1px solid #d4a373 !important; font-family: 'JetBrains Mono', monospace; font-weight: 800;">
                         <i class="bi bi-arrow-repeat me-2"></i> ACTUALIZAR
                     </button>
                 </div>
@@ -153,9 +158,8 @@
                     (string.IsNullOrEmpty(filtroEstado) || x.Estado.Contains(filtroEstado, StringComparison.OrdinalIgnoreCase)) &&
                     (string.IsNullOrEmpty(filtroSemana) || x.Semana == filtroSemana) &&
                     (string.IsNullOrEmpty(filtroColor) || x.NombreColor.Contains(filtroColor, StringComparison.OrdinalIgnoreCase)))
-        // ESTO ES LO QUE ORDENA LA TABLA:
-        .OrderByDescending(x => x.Semana) // Primero la semana más alta (ej: Semana 3)
-        .ThenByDescending(x => x.Fecha)   // Luego el registro más reciente (el de hace un minuto arriba)
+        .OrderByDescending(x => x.Semana)
+        .ThenByDescending(x => x.Fecha)
         .ToList();
 
     protected override void OnInitialized() => CargarDatos();

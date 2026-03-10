@@ -9,6 +9,7 @@
         </div>
     </div>
 
+    @* Tablón de Avisos separado como acceso rápido *@
     <div class="nav-item-v2">
         <NavLink class="nav-link-v2" href="avisos">
             <div class="link-content">
@@ -55,7 +56,6 @@
 
             <div class="nav-category mt-4">OPERACIONES</div>
 
-            @* SECCIÓN DE TRABAJADORES *@
             <div class="nav-item-v2">
                 <NavLink class="nav-link-v2 nav-workers" href="trabajadores">
                     <div class="link-content">
@@ -66,7 +66,6 @@
                 </NavLink>
             </div>
 
-            @* SECCIÓN DE PRODUCCIÓN *@
             <div class="nav-item-v2">
                 <NavLink class="nav-link-v2 nav-production" href="produccion">
                     <div class="link-content">
@@ -98,61 +97,27 @@
 </div>
 
 <style>
-    /* RESET Y ESTILOS BASE ORIGINALES */
+    /* RESET Y ESTILOS BASE */
     .sidebar-premium a {
         text-decoration: none !important;
     }
 
     .sidebar-premium {
-        height: 100vh;
+        height: 100%; /* Ocupa el 100% del contenedor aside del MainLayout */
+        width: 260px; /* Ancho fijo para evitar colapsos visuales del texto */
         display: flex;
         flex-direction: column;
-        background: #0a0806 !important;
-        border-right: 1px solid rgba(212, 163, 115, 0.15);
-        transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        z-index: 1050;
+        background: transparent !important; /* El fondo ya lo gestiona el padre */
+        border-right: none;
+        overflow: hidden;
     }
 
-    /* MEJORA DE ICONOS */
-    .nav-link-v2 i {
-        margin-right: 12px;
-        font-size: 1.1rem;
-        color: #d4a373 !important;
-        opacity: 0.8;
-        transition: all 0.3s ease;
+    /* TOP ROW - LOGO (Ajustado para el botón hamburguesa) */
+    .top-row-brand {
+        padding: 1.5rem 3.5rem 1.5rem 1.5rem; /* Más espacio a la derecha para la 'X' */
+        position: relative;
     }
 
-    /* Colores específicos por sección */
-    .nav-link-v2.nav-security i {
-        color: #00f2ff !important;
-    }
-
-    .nav-link-v2.nav-workers i {
-        color: #d4a373 !important;
-    }
-
-    .nav-link-v2:hover i,
-    .nav-link-v2.active i {
-        opacity: 1 !important;
-        transform: scale(1.1);
-        text-shadow: 0 0 10px currentColor;
-    }
-
-    /* COMPORTAMIENTO MÓVIL */
-    @@media (max-width: 640.98px) {
-        .sidebar-premium {
-            position: fixed;
-            width: 280px;
-            box-shadow: 10px 0 25px rgba(0,0,0,0.5);
-        }
-
-            .sidebar-premium.collapse {
-                transform: translateX(-100%);
-                display: flex !important;
-            }
-    }
-
-    /* LOGO */
     .logo-icon {
         font-size: 1.8rem;
         color: #d4a373;
@@ -180,7 +145,7 @@
         text-shadow: 0 0 10px #d4a373;
     }
 
-    /* NAVEGACIÓN */
+    /* NAVEGACIÓN Y LINKS */
     .nav-category {
         font-size: 0.65rem;
         color: #444;
@@ -195,7 +160,8 @@
         align-items: center;
         padding: 0.8rem 1.5rem;
         color: #a0a0a0 !important;
-        transition: background 0.3s ease, color 0.3s ease;
+        transition: all 0.3s ease;
+        white-space: nowrap; /* Evita que el texto salte de línea al abrir */
     }
 
         .nav-link-v2:hover {
@@ -203,23 +169,41 @@
             background: rgba(212, 163, 115, 0.05);
         }
 
-        /* Estados activos */
-        .nav-link-v2.active {
-            color: #d4a373 !important;
-            background: linear-gradient(90deg, rgba(212,163,115,0.1) 0%, transparent 100%);
+    .link-content {
+        display: flex;
+        align-items: center;
+    }
+
+    .nav-link-v2 i {
+        margin-right: 12px;
+        font-size: 1.1rem;
+        color: #d4a373 !important;
+        opacity: 0.8;
+        transition: all 0.3s ease;
+    }
+
+    /* Colores por sección */
+    .nav-link-v2.nav-security i {
+        color: #00f2ff !important;
+    }
+
+    .nav-link-v2:hover i, .nav-link-v2.active i {
+        opacity: 1 !important;
+        transform: scale(1.1);
+        text-shadow: 0 0 10px currentColor;
+    }
+
+    /* ESTADOS ACTIVOS E INDICADORES */
+    .nav-link-v2.active {
+        color: #fff !important;
+        background: linear-gradient(90deg, rgba(212,163,115,0.1) 0%, transparent 100%);
+    }
+
+        .nav-link-v2.active.nav-security {
+            background: linear-gradient(90deg, rgba(0, 242, 255, 0.1) 0%, transparent 100%);
+            color: #00f2ff !important;
         }
 
-            .nav-link-v2.active.nav-security {
-                color: #00f2ff !important;
-                background: linear-gradient(90deg, rgba(0, 242, 255, 0.1) 0%, transparent 100%);
-            }
-
-            .nav-link-v2.active.nav-workers {
-                color: #d4a373 !important;
-                background: linear-gradient(90deg, rgba(212, 163, 115, 0.1) 0%, transparent 100%);
-            }
-
-    /* Indicadores laterales */
     .active-indicator {
         position: absolute;
         left: 0;
@@ -234,11 +218,6 @@
     .indicator-security {
         background: #00f2ff !important;
         box-shadow: 0 0 10px #00f2ff !important;
-    }
-
-    .indicator-workers {
-        background: #d4a373 !important;
-        box-shadow: 0 0 10px #d4a373 !important;
     }
 
     .nav-link-v2.active .active-indicator {

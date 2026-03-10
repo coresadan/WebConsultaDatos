@@ -1531,3 +1531,56 @@
         fill: #d4a373 !important;
         font-family: 'Orbitron', sans-serif !important;
     }
+
+    /* ============================================================
+   RESETEO INDUSTRIAL PARA BOTONES TRAZA.WOOD
+   ============================================================ */
+
+    /* BOTÓN LIMPIAR (Secondary) */
+    button.btn-tech-secondary,
+    .btn-tech-secondary {
+        background-color: #0a0a0a !important;
+        background-image: none !important; /* Quita el degradado blanco de bootstrap */
+        color: #d4a373 !important;
+        border: 1px solid #d4a373 !important;
+        padding: 10px 20px !important;
+        font-family: 'JetBrains Mono', monospace !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 2px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-shadow: none !important;
+        border-radius: 4px !important;
+    }
+
+    /* BOTÓN ACTUALIZAR (Action) */
+    button.btn-tech-action,
+    .btn-tech-action {
+        background-color: #d4a373 !important;
+        background-image: none !important;
+        color: #000000 !important;
+        border: 1px solid #d4a373 !important;
+        padding: 10px 20px !important;
+        font-family: 'JetBrains Mono', monospace !important;
+        font-weight: 800 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 2px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-shadow: 0 0 15px rgba(212, 163, 115, 0.5) !important;
+        border-radius: 4px !important;
+    }
+
+    /* EFECTOS HOVER PARA EVITAR QUE VUELVAN A SER BLANCOS */
+    button.btn-tech-secondary:hover {
+        background-color: #d4a373 !important;
+        color: #000 !important;
+    }
+
+    button.btn-tech-action:hover {
+        background-color: #f3cfab !important;
+        transform: translateY(-1px) !important;
+    }

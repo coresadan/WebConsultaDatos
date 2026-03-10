@@ -1,12 +1,120 @@
 ﻿@inherits LayoutComponentBase
+@rendermode InteractiveServer
 
 <div class="page industrial-theme">
-    @* El Sidebar ahora es independiente del flujo del Main *@
-    <aside class="sidebar-container">
-        <NavMenu />
+    @* SIDEBAR CONTAINER *@
+    <aside class="sidebar-container @(MenuAbierto ? "expanded" : "collapsed")">
+
+        <button class="menu-toggle" @onclick="ToggleMenu" type="button">
+            <i class="bi @(MenuAbierto ? "bi-x-lg" : "bi-list")"></i>
+        </button>
+
+        @* ESTRUCTURA PREMIUM *@
+        <div class="sidebar-content-wrapper">
+            <div class="top-row-brand">
+                <div class="logo-container">
+                    <div class="logo-glow"></div>
+                    @* Clase corregida para eliminar la línea azul *@
+                    <a class="navbar-brand-v2" href="">
+                        <i class="bi bi-gear-wide-connected logo-icon"></i>
+                        <span class="brand-text">TRAZA<span class="dot">.</span>WOOD</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="nav-item-v2">
+                <NavLink class="nav-link-v2 nav-avisos" href="avisos">
+                    <div class="link-content">
+                        <i class="bi bi-megaphone-fill"></i>
+                        <span>Tablón Avisos</span>
+                    </div>
+                    <div class="active-indicator"></div>
+                </NavLink>
+            </div>
+
+            <div class="nav-scrollable-v2">
+                <nav class="flex-column nav-custom">
+                    <div class="nav-category">SISTEMA</div>
+
+                    <div class="nav-item-v2">
+                        <NavLink class="nav-link-v2" href="" Match="NavLinkMatch.All">
+                            <div class="link-content">
+                                <i class="bi bi-grid-1x2-fill"></i>
+                                <span>Panel Control</span>
+                            </div>
+                            <div class="active-indicator"></div>
+                        </NavLink>
+                    </div>
+
+                    <div class="nav-item-v2">
+                        <NavLink class="nav-link-v2 nav-security" href="seguridad">
+                            <div class="link-content">
+                                <i class="bi bi-shield-lock-fill"></i>
+                                <span>Accesos</span>
+                            </div>
+                            <div class="active-indicator indicator-security"></div>
+                        </NavLink>
+                    </div>
+
+                    <div class="nav-item-v2">
+                        <NavLink class="nav-link-v2" href="registros">
+                            <div class="link-content">
+                                <i class="bi bi-database-fill-lock"></i>
+                                <span>Base de Datos</span>
+                            </div>
+                            <div class="active-indicator"></div>
+                        </NavLink>
+                    </div>
+
+                    <div class="nav-category mt-4">OPERACIONES</div>
+
+                    <div class="nav-item-v2">
+                        <NavLink class="nav-link-v2 nav-workers" href="trabajadores">
+                            <div class="link-content">
+                                <i class="bi bi-people-fill"></i>
+                                <span>Trabajadores</span>
+                            </div>
+                            <div class="active-indicator indicator-workers"></div>
+                        </NavLink>
+                    </div>
+
+                    <div class="nav-item-v2">
+                        <NavLink class="nav-link-v2 nav-production" href="produccion">
+                            <div class="link-content">
+                                <i class="bi bi-hammer"></i>
+                                <span>Producción</span>
+                            </div>
+                            <div class="active-indicator indicator-production"></div>
+                        </NavLink>
+                    </div>
+
+                    <div class="nav-item-v2">
+                        <NavLink class="nav-link-v2" href="logistica">
+                            <div class="link-content">
+                                <i class="bi bi-truck-flatbed"></i>
+                                <span>Logística</span>
+                            </div>
+                            <div class="active-indicator"></div>
+                        </NavLink>
+                    </div>
+                </nav>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-status">
+                    <div class="status-dot"></div>
+                    <span>SERVIDOR ONLINE</span>
+                </div>
+            </div>
+        </div>
     </aside>
 
     <main role="main">
+        @if (MenuAbierto)
+        {
+            <div class="menu-overlay" @onclick="ToggleMenu"></div>
+        }
+
         <div class="top-row-industrial px-3 px-md-4">
             <span class="system-status">
                 <i class="bi bi-cpu-fill me-1"></i> ENGINE ACTIVE // .NET 10
@@ -19,11 +127,17 @@
     </main>
 </div>
 
+@code {
+    private bool MenuAbierto = false;
+    private void ToggleMenu() => MenuAbierto = !MenuAbierto;
+}
+
 <style>
     :root {
         --sidebar-width-expanded: 260px;
-        --sidebar-width-collapsed: 8px; /* Línea de activación casi invisible */
+        --sidebar-width-collapsed: 8px;
         --gold-tech: #d4a373;
+        --cyan-tech: #00f2ff;
         --transition-speed: 0.4s;
     }
 
@@ -35,82 +149,205 @@
         position: relative;
     }
 
-    /* SIDEBAR COMO CAPA FLOTANTE */
+    /* BARRA LATERAL */
     .sidebar-container {
-        position: fixed; /* Clave: No empuja al contenido */
+        position: fixed;
         left: 0;
         top: 0;
         width: var(--sidebar-width-collapsed);
         height: 100vh;
-        background: rgba(10, 10, 10, 0.95);
-        backdrop-filter: blur(10px); /* Efecto cristal esmerilado */
+        background: rgba(10, 10, 10, 0.98);
+        backdrop-filter: blur(15px);
         border-right: 2px solid var(--gold-tech);
         transition: width var(--transition-speed) cubic-bezier(0.16, 1, 0.3, 1);
-        z-index: 2000; /* Siempre por encima de todo */
-        overflow: hidden;
+        z-index: 2000;
+        overflow: visible;
     }
 
-        .sidebar-container:hover {
+        .sidebar-container.expanded {
             width: var(--sidebar-width-expanded);
             box-shadow: 15px 0 50px rgba(0,0,0,0.9);
         }
 
-    /* CONTENIDO PRINCIPAL OCUPANDO TODO EL ESPACIO */
-    main {
-        flex: 1;
-        width: 100%;
-        min-width: 0;
-        margin-left: 0; /* Ya no necesita margen porque el sidebar flota */
+    .sidebar-content-wrapper {
+        width: var(--sidebar-width-expanded);
+        height: 100%;
         display: flex;
         flex-direction: column;
-        background-color: #050505;
+        transition: all 0.3s ease;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateX(-15px);
     }
 
-    .top-row-industrial {
-        height: 3.5rem;
+    .sidebar-container.expanded .sidebar-content-wrapper {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateX(0);
+    }
+
+    /* ELIMINACIÓN DE LÍNEA AZUL Y ESTILO DE MARCA */
+    .navbar-brand-v2 {
+        text-decoration: none !important;
+        border: none !important;
+        outline: none !important;
         display: flex;
         align-items: center;
-        justify-content: flex-end;
-        background: rgba(0,0,0,0.5);
-        border-bottom: 1px solid rgba(212, 163, 115, 0.05);
     }
 
-    .system-status {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.65rem;
-        color: var(--gold-tech);
+    .brand-text {
+        color: #fff !important; /* Forzamos blanco para evitar el azul de link visitado */
+        font-weight: 800;
         letter-spacing: 2px;
-        opacity: 0.6;
+        text-decoration: none !important;
+        margin-left: 10px;
+    }
+
+    /* BOTÓN TIRADOR */
+    .menu-toggle {
+        position: absolute;
+        right: -42px;
+        top: 15px;
+        width: 40px;
+        height: 40px;
+        background: var(--gold-tech);
+        border: none;
+        border-radius: 0 5px 5px 0;
+        color: #000;
+        font-size: 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 2001;
+    }
+
+    .sidebar-container.expanded .menu-toggle {
+        right: 15px;
+        background: transparent;
+        color: var(--gold-tech);
+    }
+
+    .top-row-brand {
+        padding: 1.5rem;
+        position: relative;
+    }
+
+    .logo-icon {
+        font-size: 1.8rem;
+        color: var(--gold-tech);
+        animation: spin-slow 12s linear infinite;
+    }
+
+    @@keyframes spin-slow {
+        from {
+            transform: rotate(0);
+        }
+
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .dot {
+        color: var(--gold-tech);
+        text-shadow: 0 0 10px var(--gold-tech);
+    }
+
+    .nav-category {
+        font-size: 0.65rem;
+        color: #444;
+        letter-spacing: 2px;
+        padding: 1.5rem 1.5rem 0.5rem;
+        font-weight: 800;
+    }
+
+    .nav-link-v2 {
+        position: relative;
+        display: flex;
+        align-items: center;
+        padding: 0.8rem 1.5rem;
+        color: #a0a0a0;
+        text-decoration: none;
+        transition: all 0.3s;
+    }
+
+        .nav-link-v2 i {
+            margin-right: 12px;
+            color: var(--gold-tech);
+            font-size: 1.1rem;
+            transition: 0.3s;
+        }
+
+        .nav-link-v2:hover {
+            background: rgba(212, 163, 115, 0.05);
+            color: #fff;
+        }
+
+    .nav-security i {
+        color: var(--cyan-tech) !important;
+    }
+
+    .nav-link-v2.active {
+        color: #fff;
+        background: linear-gradient(90deg, rgba(212,163,115,0.1) 0%, transparent 100%);
+    }
+
+    .active-indicator {
+        position: absolute;
+        left: 0;
+        top: 20%;
+        height: 60%;
+        width: 3px;
+        background: var(--gold-tech);
+        opacity: 0;
+        box-shadow: 0 0 10px var(--gold-tech);
+    }
+
+    .nav-link-v2.active .active-indicator {
+        opacity: 1;
+    }
+
+    .sidebar-footer {
+        padding: 1.5rem;
+        margin-top: auto;
+        border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        background: #39ff14;
+        border-radius: 50%;
+        box-shadow: 0 0 8px #39ff14;
+    }
+
+    .user-status {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.7rem;
+        color: #666;
+    }
+
+    main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
     }
 
     .content-wrapper {
         flex: 1;
+        padding-left: var(--sidebar-width-collapsed);
         overflow-y: auto;
-        padding-left: var(--sidebar-width-collapsed); /* Un pequeño margen para no tocar la línea dorada */
     }
 
-    /* CONTROL DE VISIBILIDAD DEL MENÚ INTERNO */
-    .sidebar-container ::deep .nav-scrollable-v2,
-    .sidebar-container ::deep .sidebar-premium {
-        width: var(--sidebar-width-expanded);
-        opacity: 0;
-        transition: opacity 0.2s ease;
-        pointer-events: none; /* Evita clics accidentales mientras está cerrado */
-    }
-
-    .sidebar-container:hover ::deep .nav-scrollable-v2,
-    .sidebar-container:hover ::deep .sidebar-premium {
-        opacity: 1;
-        pointer-events: auto;
-    }
-
-    /* Scrollbar personalizada para el contenido principal */
-    .content-wrapper::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .content-wrapper::-webkit-scrollbar-thumb {
-        background: #1a1a1a;
-        border-radius: 10px;
+    .menu-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 1500;
     }
 </style>
