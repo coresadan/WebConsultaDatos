@@ -26,6 +26,18 @@
                 <span class="stats-label" style="font-size: 0.6rem;">FIN:</span>
                 <input type="date" @bind="FechaFin" class="form-control form-control-sm bg-dark text-white border-secondary" />
             </div>
+
+            @* --- SELECTOR DE TURNO --- *@
+            <div class="d-flex align-items-center gap-2">
+                <span class="stats-label" style="font-size: 0.6rem;">TURNO:</span>
+                <select @bind="TurnoSeleccionado" class="form-control form-control-sm bg-dark text-white border-secondary">
+                    <option value="Todos">Todos</option>
+                    <option value="Mañana">Mañana</option>
+                    <option value="Tarde">Tarde</option>
+                    <option value="Noche">Noche</option>
+                </select>
+            </div>
+
             <button type="button" class="btn btn-sm" @onclick="ActualizarTodo" style="background: #d4a373; color: black; font-weight: bold; border: none; padding: 5px 15px;">
                 <i class="bi bi-arrow-clockwise"></i> ACTUALIZAR PANEL
             </button>
@@ -69,7 +81,7 @@
     </div>
 
     <div class="row mb-4">
-        @* --- GRÁFICA 2: LA GRÁFICA DE LAS DOS LÍNEAS (OK vs FALTA) --- *@
+        @* --- GRÁFICA 2: OK vs FALTA --- *@
         <div class="col-md-7">
             <div class="terminal-container p-3" style="height: 400px;">
                 <div class="stats-label mb-3"><i class="bi bi-graph-up text-success me-2"></i>TENDENCIA DE CALIDAD SEMANAL</div>
@@ -108,6 +120,8 @@
     private DateTime FechaInicio = DateTime.Today.AddDays(-30);
     private DateTime FechaFin = DateTime.Today;
 
+    private string TurnoSeleccionado = "Todos";
+
     private int TotalPiezasRango = 0;
     private int TotalOk = 0;
     private int TotalConFalta = 0;
@@ -123,13 +137,12 @@
 
         optionsBarras = new ApexChartOptions<ProduccionDiaDTO> { Theme = new Theme { Mode = Mode.Dark }, Chart = new Chart { Background = "transparent", Toolbar = toolbar } };
 
-        // Configuración para la gráfica de dos líneas
         optionsLineas = new ApexChartOptions<SemanaCalidadDTO>
         {
             Theme = new Theme { Mode = Mode.Dark },
             Chart = new Chart { Background = "transparent", Toolbar = toolbar },
-            Stroke = new Stroke { Curve = Curve.Smooth, Width = 4 }, // Líneas gorditas y suaves
-            Markers = new Markers { Size = 5 } // Puntos en cada día
+            Stroke = new Stroke { Curve = Curve.Smooth, Width = 4 },
+            Markers = new Markers { Size = 5 }
         };
 
         optionsHoras = new ApexChartOptions<HoraDTO> { Theme = new Theme { Mode = Mode.Dark }, Chart = new Chart { Background = "transparent", Toolbar = toolbar }, Stroke = new Stroke { Curve = Curve.Smooth } };
@@ -148,30 +161,54 @@
         var inicio = FechaInicio.Date;
         var fin = FechaFin.Date.AddDays(1).AddTicks(-1);
 
-        var registros = await Db.HistoricoDelTrabajo.Where(h => h.Fecha >= inicio && h.Fecha <= fin).ToListAsync();
+        // --- JOIN + FILTRO DE TURNO ---
+        var query =
+            from h in Db.HistoricoDelTrabajo
+            join u in Db.Usuarios on h.Trabajador equals u.Id
+            where h.Fecha >= inicio && h.Fecha <= fin
+            select new { Registro = h, Usuario = u };
 
-        // Actualización de KPIs
+        if (TurnoSeleccionado != "Todos")
+        {
+            query = query.Where(x => x.Usuario.Turno == TurnoSeleccionado);
+        }
+
+        var registros = await query.Select(x => x.Registro).ToListAsync();
+
+        // --- KPIs ---
         TotalPiezasRango = registros.Count;
         TotalOk = registros.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("terminado") || r.Estado.ToLower().Contains("ok")));
         TotalConFalta = registros.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("rechazo") || r.Estado.ToLower().Contains("falta") || r.Estado.ToLower().Contains("error")));
 
-        // Datos Diarios
-        ProdDias = registros.GroupBy(h => h.Fecha.Date).Select(g => new ProduccionDiaDTO { Dia = g.Key.ToString("dd/MM"), Total = g.Count() }).OrderBy(x => x.Dia).ToList();
+        // --- DIARIO ---
+        ProdDias = registros
+            .GroupBy(h => h.Fecha.Date)
+            .Select(g => new ProduccionDiaDTO { Dia = g.Key.ToString("dd/MM"), Total = g.Count() })
+            .OrderBy(x => x.Dia)
+            .ToList();
+
         var recordObj = ProdDias.OrderByDescending(x => x.Total).FirstOrDefault();
         DiaRecord = recordObj != null ? $"{recordObj.Dia} ({recordObj.Total})" : "--";
 
-        // Datos Horas
-        HorasData = registros.GroupBy(h => h.Fecha.Hour).Select(g => new HoraDTO { Hora = g.Key, Total = g.Count() }).OrderBy(x => x.Hora).ToList();
+        // --- HORAS ---
+        HorasData = registros
+            .GroupBy(h => h.Fecha.Hour)
+            .Select(g => new HoraDTO { Hora = g.Key, Total = g.Count() })
+            .OrderBy(x => x.Hora)
+            .ToList();
 
-        // Datos Semana (Líneas Verde y Roja)
-        SemanaData = registros.GroupBy(h => h.Fecha.DayOfWeek)
+        // --- SEMANA ---
+        SemanaData = registros
+            .GroupBy(h => h.Fecha.DayOfWeek)
             .Select(g => new SemanaCalidadDTO
             {
                 NombreDia = TraducirDia(g.Key),
                 CantidadOk = g.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("terminado") || r.Estado.ToLower().Contains("ok"))),
                 CantidadError = g.Count(r => r.Estado != null && (r.Estado.ToLower().Contains("rechazo") || r.Estado.ToLower().Contains("falta") || r.Estado.ToLower().Contains("error"))),
                 Orden = (int)g.Key
-            }).OrderBy(x => x.Orden == 0 ? 7 : x.Orden).ToList();
+            })
+            .OrderBy(x => x.Orden == 0 ? 7 : x.Orden)
+            .ToList();
 
         StateHasChanged();
 
