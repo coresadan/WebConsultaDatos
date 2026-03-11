@@ -3,7 +3,10 @@
 @using WebConsultaDatos.Data
 @using ApexCharts
 @inject AppDbContext Db
+@inject NavigationManager Navigation
 @rendermode InteractiveServer
+
+<PageTitle>Traza-Wood | IA Predictiva</PageTitle>
 
 <div class="command-center-wrapper animate__animated animate__fadeIn">
     @* --- CABECERA --- *@
@@ -79,7 +82,119 @@
             </div>
         </div>
     </div>
+
+    @* --- ACCESO DIRECTO IA CORE --- *@
+    <div class="ia-core-shortcut animate__animated animate__fadeInRight animate__delay-1s" @onclick='() => Navigation.NavigateTo("ia-core")'>
+        <div class="ia-bubble">
+            <span class="ia-bubble-text">¡Chatea conmigo!</span>
+            <div class="ia-bubble-arrow"></div>
+        </div>
+        <div class="ia-avatar-blue">
+            <div class="avatar-glow"></div>
+            <i class="bi bi-robot"></i>
+            <div class="avatar-platform"></div>
+        </div>
+    </div>
 </div>
+
+<style>
+    /* Estilos para el acceso directo IA Core */
+    .ia-core-shortcut {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        cursor: pointer;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transition: transform 0.3s ease;
+    }
+
+        .ia-core-shortcut:hover {
+            transform: scale(1.1);
+        }
+
+    .ia-avatar-blue {
+        width: 70px;
+        height: 70px;
+        background: rgba(10, 25, 41, 0.9);
+        border: 2px solid #00f2ff; /* Color Cyan Azulado */
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        animation: levitateBlue 4s infinite ease-in-out;
+        box-shadow: 0 0 20px rgba(0, 242, 255, 0.4);
+    }
+
+        .ia-avatar-blue i {
+            font-size: 2.2rem;
+            color: #00f2ff;
+            filter: drop-shadow(0 0 5px #00f2ff);
+        }
+
+    /* Bocadillo de texto */
+    .ia-bubble {
+        background: #00f2ff;
+        padding: 8px 15px;
+        border-radius: 12px;
+        margin-bottom: 12px;
+        position: relative;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        animation: bounceBubble 2s infinite ease-in-out;
+    }
+
+    .ia-bubble-text {
+        color: #001a1a;
+        font-weight: bold;
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+
+    .ia-bubble-arrow {
+        position: absolute;
+        bottom: -6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 8px solid transparent;
+        border-right: 8px solid transparent;
+        border-top: 8px solid #00f2ff;
+    }
+
+    .avatar-platform {
+        position: absolute;
+        bottom: -15px;
+        width: 40px;
+        height: 5px;
+        background: rgba(0, 242, 255, 0.2);
+        border-radius: 50%;
+        filter: blur(4px);
+    }
+
+    @@keyframes levitateBlue {
+        0%, 100% {
+            transform: translateY(0);
+        }
+
+        50% {
+            transform: translateY(-12px);
+        }
+    }
+
+    @@keyframes bounceBubble {
+        0%, 100% {
+            transform: scale(1);
+        }
+
+        50% {
+            transform: scale(1.05);
+        }
+    }
+</style>
 
 @code {
     private ApexChart<PrediccionDiaDTO>? chartDias;
@@ -141,11 +256,11 @@
             .Select(g => new { Dia = g.Key, Total = g.Count() })
             .OrderBy(x => x.Dia).ToList();
 
-        // 2. Producción Estimada Hoy (Media Móvil)
+        // 2. Producción Estimada Hoy
         var ventana = Math.Min(7, serie.Count);
         ProduccionEstimadaHoy = (int)Math.Round(serie.TakeLast(ventana).Average(x => (double)x.Total));
 
-        // 3. Regresión (Matemática pura para evitar fallos de tipos)
+        // 3. Regresión
         int n = serie.Count;
         double sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
         for (int i = 0; i < n; i++)
@@ -161,12 +276,11 @@
         double b = (sumY - a * sumX) / n;
 
         PrediccionDias.Clear();
-        // Llenar histórico
         for (int i = 0; i < n; i++)
         {
             PrediccionDias.Add(new PrediccionDiaDTO { DiaStr = serie[i].Dia.ToString("dd/MM"), Real = serie[i].Total, Predicho = a * i + b });
         }
-        // Llenar futuro
+
         ProduccionEstimadaHorizonte = 0;
         for (int i = 1; i <= DiasHorizonte; i++)
         {
@@ -175,12 +289,12 @@
             PrediccionDias.Add(new PrediccionDiaDTO { DiaStr = hoy.AddDays(i).ToString("dd/MM"), Real = 0, Predicho = p });
         }
 
-        // 4. Errores (Evitamos nulos en Estado)
+        // 4. Errores
         var totalH = registros.Count;
         var erroresH = registros.Count(r => !string.IsNullOrEmpty(r.Estado) && (r.Estado.ToLower().Contains("rechazo") || r.Estado.ToLower().Contains("error")));
         ErroresEstimadosHoy = (int)Math.Round(ProduccionEstimadaHoy * (totalH > 0 ? (double)erroresH / totalH : 0));
 
-        // 5. Turnos (Consulta simplificada para evitar errores de traducción LINQ)
+        // 5. Turnos
         var historicoData = await Db.HistoricoDelTrabajo
             .Where(h => h.Fecha.Date >= inicio)
             .Select(h => new { h.Trabajador, h.Fecha })

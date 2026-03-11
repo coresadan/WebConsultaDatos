@@ -1,0 +1,456 @@
+﻿@page "/ia-core"
+@using OllamaSharp
+@using Microsoft.EntityFrameworkCore
+@inject WebConsultaDatos.Data.AppDbContext DbContext
+
+<div class="container-fluid p-4">
+    <div class="card border-0 shadow-lg" style="border-radius: 15px; overflow: hidden;">
+        @* HEADER PREMIUM *@
+        <div class="p-3 d-flex justify-content-between align-items-center" style="background: #1a2a3a; border-bottom: 3px solid #00f2ff;">
+            <div class="d-flex align-items-center gap-2">
+                <div class="bg-info rounded-circle p-2" style="width: 40px; height: 40px; display: grid; place-items: center;">
+                    <i class="bi bi-cpu text-white"></i>
+                </div>
+                <div>
+                    <h5 class="text-white mb-0 fw-bold">NÚCLEO IA TRAZA-WOOD</h5>
+                    <small style="color: #00f2ff; font-size: 0.7rem;">SISTEMA DE ANÁLISIS AVANZADO V3.0 [ENGINE: GEMMA 3:4B]</small>
+                </div>
+            </div>
+            <span class="badge rounded-pill bg-dark border border-info text-info pulse-animation">SISTEMA ONLINE</span>
+        </div>
+
+        @* CUERPO DEL CHAT *@
+        <div class="card-body chat-container" style="height: 60vh; overflow-y: auto; background: #f0f2f5;">
+            @foreach (var m in Mensajes)
+            {
+                <div class="d-flex mb-4 @(m.EsIA ? "justify-content-start" : "justify-content-end")">
+                    <div class="p-3 shadow-sm @(m.EsIA ? "ia-bubble" : "user-bubble")" style="max-width: 85%; position: relative;">
+                        <span class="fw-bold d-block mb-1 text-uppercase" style="font-size: 0.65rem; letter-spacing: 1px; opacity: 0.7;">
+                            @(m.EsIA ? "🤖 IA Central" : "👤 Operador")
+                        </span>
+                        <div class="message-content">
+                            @((MarkupString)m.Texto.Replace("\n", "<br/>"))
+                        </div>
+                    </div>
+                </div>
+            }
+            @if (Cargando)
+            {
+                <div class="d-flex justify-content-start mb-4">
+                    <div class="p-3 ia-bubble shadow-sm border-info">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="spinner-border spinner-border-sm text-info"></div>
+                            <span class="text-secondary italic">Accediendo a BDPiezas.s3db y procesando...</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @* INPUT CON ESTILO *@
+        <div class="card-footer bg-white border-top-0 p-3">
+            <div class="input-group shadow-sm border rounded-pill overflow-hidden">
+                <input @bind="InputUsuario" @onkeyup="HandleKey" class="form-control border-0 ps-4 py-3"
+                       placeholder="Consultar estado de producción, operarios o avisos..." />
+                <button @onclick="LlamarIA" class="btn btn-info px-4 text-white transition-btn" disabled="@Cargando">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string InputUsuario = "";
+    private bool Cargando = false;
+    private List<ChatMsg> Mensajes = new();
+
+    private async Task LlamarIA()
+    {
+        if (string.IsNullOrWhiteSpace(InputUsuario) || Cargando)
+            return;
+
+        var userQuery = InputUsuario.Trim();
+        Mensajes.Add(new ChatMsg { Texto = userQuery, EsIA = false });
+        InputUsuario = "";
+        Cargando = true;
+        StateHasChanged();
+
+        try
+        {
+            var hoy = DateTime.Today;
+
+            // ============================
+            // 1. CARGA DE DATOS COMPLETA
+            // ============================
+
+            var usuarios = await DbContext.Usuarios.ToListAsync();
+            var piezas = await DbContext.RegistroDePiezas.ToListAsync();
+            var sesiones = await DbContext.SesionesDeTrabajo
+                .OrderBy(s => s.InicioSesion)
+                .ToListAsync();
+            var sesionesHoy = sesiones
+                .Where(s => s.InicioSesion.Date == hoy)
+                .ToList();
+
+            var avisos = await DbContext.Avisos
+                .OrderByDescending(a => a.Fecha)
+                .Take(15)
+                .ToListAsync();
+
+            var historico = await DbContext.HistoricoDelTrabajo
+                .OrderByDescending(h => h.Fecha)
+                .ToListAsync();
+
+            // ============================
+            // 2. Trazabilidad avanzada (join de todo)
+            // ============================
+
+            var trazas = (
+                from h in historico
+                join p in piezas on h.Pieza equals p.Id
+                join u in usuarios on h.Trabajador equals u.Id
+                select new TrazabilidadDTO
+                {
+                    IdHistorial = h.Id,
+                    NombrePieza = p.Nombre,
+                    NombreColor = p.Color,
+                    NombreOperario = u.Nombre,
+                    Semana = p.Semana,
+                    Fecha = h.Fecha,
+                    Estado = h.Estado
+                }).ToList();
+
+            // ============================
+            // 3. Estadísticas globales
+            // ============================
+
+            var totalPiezas = piezas.Count;
+            var piezasTerminadas = piezas.Count(p => p.Estado == EstadosPieza.Terminado);
+            var piezasPendientes = piezas.Count(p => p.Estado == EstadosPieza.Pendiente || p.Estado == EstadosPieza.EnProceso);
+            var piezasConFalta = piezas.Count(p => p.Estado == EstadosPieza.Falta);
+            var piezasUrgentesPendientes = piezas.Where(p => p.Piezaurgente && p.Estado != EstadosPieza.Terminado).ToList();
+
+            var produccionPorEstado = piezas
+                .GroupBy(p => p.Estado)
+                .Select(g => new { Estado = g.Key, Total = g.Count() })
+                .OrderByDescending(x => x.Total)
+                .ToList();
+
+            var rankingErrores = historico
+                .Where(h => h.Estado == EstadosPieza.Falta || h.Estado.Contains("Error") || h.Estado.Contains("Rechazo"))
+                .GroupBy(h => h.Trabajador)
+                .Select(g => new
+                {
+                    TrabajadorId = g.Key,
+                    Errores = g.Count()
+                })
+                .OrderByDescending(x => x.Errores)
+                .Take(5)
+                .Select(x => new
+                {
+                    Nombre = usuarios.FirstOrDefault(u => u.Id == x.TrabajadorId)?.Nombre ?? $"ID {x.TrabajadorId}",
+                    x.Errores
+                })
+                .ToList();
+
+            var operariosActivosHoy = sesionesHoy
+                .Select(s => s.NombreTrabajador)
+                .Distinct()
+                .ToList();
+
+            var ultimaSesion = sesiones.LastOrDefault();
+
+            // ============================
+            // 4. INTENTOS DE RESPUESTA DIRECTA (SIN IA)
+            // ============================
+
+            var respuestaDirecta = ResolverDirectamente(
+                userQuery,
+                usuarios,
+                piezas,
+                historico,
+                sesionesHoy,
+                avisos,
+                trazas);
+
+            if (!string.IsNullOrEmpty(respuestaDirecta))
+            {
+                Mensajes.Add(new ChatMsg { Texto = respuestaDirecta, EsIA = true });
+                return;
+            }
+
+            // ============================
+            // 5. HISTORIAL DE CONVERSACIÓN
+            // ============================
+
+            var historial = string.Join("\n", Mensajes
+                .TakeLast(8)
+                .Select(m => (m.EsIA ? "IA: " : "OPERADOR: ") + m.Texto));
+
+            // ============================
+            // 6. PROMPT AVANZADO (USA TODAS LAS TABLAS)
+            // ============================
+
+            string promptCerebro = $@"
+<SYSTEM>
+Eres el NÚCLEO IA de TRAZA-WOOD, con acceso lógico a:
+- Usuarios
+- RegistroDePiezas
+- HistóricoDelTrabajo
+- SesionesDeTrabajo
+- Avisos
+- Trazabilidad (join de todo lo anterior)
+
+Tu misión es responder con precisión industrial, usando estos datos como verdad absoluta.
+Si algo no está en los datos, dilo claramente.
+</SYSTEM>
+
+[RESUMEN GLOBAL]
+- Total piezas: {totalPiezas}
+- Terminadas: {piezasTerminadas}
+- Pendientes/En Proceso: {piezasPendientes}
+- Con falta: {piezasConFalta}
+- Urgentes pendientes: {piezasUrgentesPendientes.Count}
+
+[PRODUCCIÓN POR ESTADO]
+{string.Join("\n", produccionPorEstado.Select(p => $"- {p.Estado}: {p.Total} unidades"))}
+
+[RANKING ERRORES (por operario)]
+{(rankingErrores.Any() ? string.Join("\n", rankingErrores.Select(r => $"- {r.Nombre}: {r.Errores} errores")) : "Sin errores registrados")}
+
+[OPERARIOS HOY]
+{(operariosActivosHoy.Any() ? string.Join(", ", operariosActivosHoy) : "Sin fichajes hoy")}
+
+[ÚLTIMOS AVISOS]
+{(avisos.Any() ? string.Join("\n", avisos.Select(a => $"- [{a.Prioridad}] {a.Titulo} ({a.Categoria}) - {a.Fecha:dd/MM HH:mm}")) : "Sin avisos recientes")}
+
+[EJEMPLOS DE TRAZABILIDAD]
+{string.Join("\n", trazas.Take(8).Select(t => $"- {t.NombrePieza} ({t.NombreColor}) | {t.NombreOperario} | {t.Semana} | {t.Fecha:dd/MM HH:mm} | {t.Estado}"))}
+
+[HISTORIAL DE CONVERSACIÓN]
+{historial}
+
+[REGLAS]
+- Responde siempre en español.
+- Puedes razonar, calcular y comparar.
+- No inventes datos ni nombres.
+- Si la pregunta es sobre una pieza, operario, semana o estado, usa la trazabilidad.
+- Si preguntan 'quién soy', asume que es: {(ultimaSesion?.NombreTrabajador ?? "No identificable")}.
+- Si detectas patrones (muchos errores, muchas urgencias, operarios sobrecargados), coméntalo.
+
+[CONSULTA DEL OPERADOR]
+{userQuery}
+
+[RESPUESTA DEL NÚCLEO IA]
+";
+
+            // ============================
+            // 7. LLAMADA A OLLAMA (GEMMA 3:4B)
+            // ============================
+
+            var ollama = new OllamaApiClient(new Uri("http://localhost:11434"));
+            ollama.SelectedModel = "gemma3:4b";
+
+            var respuestaIA = new ChatMsg { Texto = "", EsIA = true };
+            Mensajes.Add(respuestaIA);
+
+            await foreach (var stream in ollama.GenerateAsync(promptCerebro))
+            {
+                respuestaIA.Texto += stream.Response;
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            Mensajes.Add(new ChatMsg
+            {
+                Texto = $"FALLO DE CONEXIÓN AL NÚCLEO: {ex.Message}",
+                EsIA = true
+            });
+        }
+        finally
+        {
+            Cargando = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Respuestas directas desde la BD para preguntas típicas,
+    /// usando TODAS las tablas.
+    /// </summary>
+    private string ResolverDirectamente(
+        string query,
+        List<Usuario> usuarios,
+        List<CaracteristicasDePiezas> piezas,
+        List<HistoricoTrabajo> historico,
+        List<SesionTrabajo> sesionesHoy,
+        List<Aviso> avisos,
+        List<TrazabilidadDTO> trazas)
+    {
+        var q = query.ToLowerInvariant();
+
+        // Quién vino hoy / quién está trabajando
+        if (q.Contains("quién vino") || q.Contains("quien vino") ||
+            q.Contains("quién ha venido") || q.Contains("quien ha venido") ||
+            q.Contains("quién está trabajando") || q.Contains("quien está trabajando"))
+        {
+            var nombres = sesionesHoy
+                .Select(s => s.NombreTrabajador)
+                .Distinct()
+                .ToList();
+
+            if (!nombres.Any())
+                return "Hoy no hay registros de fichajes en el sistema.";
+
+            return "Operarios con sesión registrada hoy:\n" +
+                   string.Join("\n", nombres.Select(n => $"- {n}"));
+        }
+
+        // Resumen rápido de producción
+        if ((q.Contains("resumen") && q.Contains("producción")) ||
+            (q.Contains("estado") && q.Contains("producción")) ||
+            q.Contains("cómo va la producción") || q.Contains("como va la producción"))
+        {
+            var total = piezas.Count;
+            var terminadas = piezas.Count(p => p.Estado == EstadosPieza.Terminado);
+            var conFallo = piezas.Count(p => p.Estado == EstadosPieza.Falta);
+            var urgentesPend = piezas.Count(p => p.Piezaurgente && p.Estado != EstadosPieza.Terminado);
+
+            string pctTerm = total > 0 ? $"{Math.Round(terminadas * 100.0 / total, 1)}%" : "0%";
+            string pctErr = total > 0 ? $"{Math.Round(conFallo * 100.0 / total, 1)}%" : "0%";
+
+            return
+                $"Estado actual de producción:\n" +
+                $"- Total piezas registradas: {total}\n" +
+                $"- Terminadas: {terminadas} ({pctTerm})\n" +
+                $"- Con falta: {conFallo} ({pctErr})\n" +
+                $"- Urgentes pendientes: {urgentesPend}";
+        }
+
+        // Últimos avisos
+        if (q.Contains("avisos") || q.Contains("alertas") || q.Contains("tablón") || q.Contains("tablon"))
+        {
+            if (!avisos.Any())
+                return "No hay avisos recientes en el tablón.";
+
+            return "Últimos avisos registrados:\n" +
+                   string.Join("\n", avisos.Select(a =>
+                       $"- [{a.Prioridad}] {a.Titulo} ({a.Categoria}) - {a.Fecha:dd/MM HH:mm}"));
+        }
+
+        // ¿Quién soy?
+        if (q.Contains("quién soy") || q.Contains("quien soy"))
+        {
+            var ultimaSesion = sesionesHoy.LastOrDefault();
+            if (ultimaSesion == null)
+                return "No puedo identificarte: no hay sesión activa asociada hoy.";
+
+            return $"Según el último fichaje registrado hoy, estás operando como: {ultimaSesion.NombreTrabajador}.";
+        }
+
+        // Preguntas por una pieza concreta (por nombre)
+        if (q.Contains("pieza") || q.Contains("tablero") || q.Contains("módulo") || q.Contains("modulo"))
+        {
+            // Intento simple: buscar por nombre contenido
+            var posiblesNombres = piezas
+                .Select(p => p.Nombre)
+                .Distinct()
+                .Where(n => !string.IsNullOrWhiteSpace(n) && q.Contains(n.ToLower()))
+                .ToList();
+
+            if (posiblesNombres.Any())
+            {
+                var nombre = posiblesNombres.First();
+                var piezasEncontradas = piezas.Where(p => p.Nombre == nombre).ToList();
+                var trazasPieza = trazas.Where(t => t.NombrePieza == nombre).OrderBy(t => t.Fecha).ToList();
+
+                var estadoActual = piezasEncontradas.LastOrDefault()?.Estado ?? "Desconocido";
+
+                var texto = $"Trazabilidad de la pieza '{nombre}':\n" +
+                            $"- Estado actual: {estadoActual}\n" +
+                            $"- Registros en histórico: {trazasPieza.Count}\n";
+
+                if (trazasPieza.Any())
+                {
+                    texto += "Detalle de pasos:\n" +
+                             string.Join("\n", trazasPieza.Select(t =>
+                                 $"- {t.Fecha:dd/MM HH:mm} | {t.NombreOperario} | {t.Estado}"));
+                }
+
+                return texto;
+            }
+        }
+
+        // Si no se reconoce ninguna intención, devolvemos vacío para que responda la IA
+        return string.Empty;
+    }
+
+    private void HandleKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            _ = LlamarIA();
+    }
+
+    public class ChatMsg
+    {
+        public string Texto { get; set; } = "";
+        public bool EsIA { get; set; }
+    }
+}
+
+
+<style>
+    .chat-container::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .chat-container::-webkit-scrollbar-thumb {
+        background: #ced4da;
+        border-radius: 10px;
+    }
+
+    .ia-bubble {
+        background: #ffffff;
+        color: #2c3e50;
+        border-radius: 0px 18px 18px 18px;
+        border-left: 4px solid #00f2ff;
+    }
+
+    .user-bubble {
+        background: #1a2a3a;
+        color: #ffffff;
+        border-radius: 18px 18px 0px 18px;
+        border-right: 4px solid #00f2ff;
+    }
+
+    .message-content {
+        line-height: 1.5;
+        font-size: 0.92rem;
+        word-wrap: break-word;
+    }
+
+    .pulse-animation {
+        animation: pulse 2s infinite;
+    }
+
+    @@keyframes pulse {
+        0% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.5;
+        }
+
+        100% {
+            opacity: 1;
+        }
+    }
+
+    .transition-btn:hover {
+        transform: scale(1.05);
+        background: #00d4df !important;
+    }
+</style>
